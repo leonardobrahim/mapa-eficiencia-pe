@@ -1,8 +1,10 @@
+requests
 pandas
 numpy
+openpyxl
 sqlalchemy
 pymysql
-openpyxl
+cryptography
 python-dotenv
 matplotlib
 seaborn

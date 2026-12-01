@@ -1,3 +1,15 @@
+# Dados brutos e processados (mantendo apenas .gitkeep)
+data/raw/**/*.csv
+data/raw/**/*.xlsx
+data/raw/**/*.xls
+data/raw/**/*.json
+data/raw/**/*.zip
+data/processed/**/*.csv
+data/processed/**/*.xlsx
+data/processed/**/*.xls
+data/processed/**/*.json
+data/processed/**/*.zip
+
 # Ambiente Python
 .venv/
 venv/
