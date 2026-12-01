@@ -26,7 +26,11 @@ Os municípios de Pernambuco que investem mais por habitante em educação entre
 
 ## Problemas Encontrados nas Bases Públicas
 
-- [PREENCHER COM ANOMALIAS REAIS ENCONTRADAS E TRATAMENTOS APLICADOS]
+- **Fernando de Noronha (`2605459`) sem DCA municipal no SICONFI:** por ser um distrito estadual sem prefeitura própria, o ente não envia Declaração de Contas Anuais (DCA) municipal em nenhum dos ciclos analisados (2019, 2021 e 2023), permanecendo cadastrado em `dim_municipios` sem registros correspondentes na rede municipal.
+- **Ingazeira (`2607109`) sem registro da Função 12 em 2021:** o município não apresentou linhas da Função 12 (Educação) na DCA-Anexo I-E do SICONFI para o exercício de 2021 (constando normalmente em 2019 e 2023), mantido de forma explícita como ausência sem imputação.
+- **Ausência de estimativa populacional municipal do IBGE em 2023:** a tabela SIDRA 6579 (Estimativas da População) não foi publicada em 2022 e 2023 em razão da divulgação do Censo Demográfico 2022; adotou-se a população oficial do Censo 2022 (tabela SIDRA 4714) como denominador do gasto per capita para o ciclo de 2023, preservando as estimativas de 2019 e 2021 para seus respectivos ciclos.
+- **Fim do ciclo de metas do IDEB em 2021:** conforme nota metodológica do INEP nas planilhas oficiais, o primeiro ciclo de projeções do IDEB foi encerrado em 2021, não havendo coluna `VL_PROJECAO_2023`; o campo `meta_ideb` é mantido como nulo em 2023.
+- **Estrutura das planilhas do INEP:** as planilhas oficiais possuem 9 linhas iniciais de cabeçalhos mesclados, notas de rodapé textuais ao final do arquivo e marcadores `'-'` para notas não divulgadas (tratados via `skiprows=9`, filtro `SG_UF == 'PE'` com `REDE == 'Municipal'` e conversão explícita para nulo).
 
 ## Estrutura do Repositório
 
@@ -42,6 +46,7 @@ mapa-eficiencia-pe/
 │   ├── 02_views_analiticas.sql  # Views consolidadas por quadrante
 │   └── 03_queries_negocio.sql   # Consultas analíticas
 ├── src/
+│   ├── extract.py               # Extração das APIs oficiais (SICONFI e IBGE/SIDRA)
 │   ├── transform.py             # Limpeza, padronização e métricas
 │   ├── load.py                  # Carga dos dados no MySQL
 │   └── export_dashboard_data.py # Exportação das views para JSON
@@ -56,7 +61,10 @@ mapa-eficiencia-pe/
    .venv\Scripts\pip install -r requirements.txt
    ```
 2. Copie `.env.example` para `.env` e preencha as credenciais do MySQL.
-3. Coloque os arquivos oficiais baixados em `data/raw/`.
+3. Coloque as planilhas oficiais do IDEB (INEP) em `data/raw/` e execute a extração das APIs públicas:
+   ```bash
+   .venv\Scripts\python src/extract.py
+   ```
 4. Execute o pipeline de transformação, carga e exportação:
    ```bash
    .venv\Scripts\python src/transform.py
