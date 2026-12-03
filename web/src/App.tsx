@@ -3,7 +3,9 @@ import rawDashboardData from "./data/dashboard_data.json";
 import { EfficiencyScatter } from "./components/EfficiencyScatter";
 import { FilterBar } from "./components/FilterBar";
 import { KpiCards } from "./components/KpiCards";
+import { MunicipalityProfile } from "./components/MunicipalityProfile";
 import { MunicipalityTable } from "./components/MunicipalityTable";
+import { PernambucoMap } from "./components/PernambucoMap";
 import { RegionalComparison } from "./components/RegionalComparison";
 import { DashboardData, Quadrante, normalizeText } from "./types";
 
@@ -21,14 +23,31 @@ export default function App() {
     "Todos"
   );
   const [selectedCodIbge, setSelectedCodIbge] = useState<string | null>(null);
+  const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
+
+  const yearEtapaRecords = useMemo(() => {
+    return dashboardData.municipios.filter(
+      (m) => m.ano === selectedAno && m.etapa_ensino === selectedEtapa
+    );
+  }, [selectedAno, selectedEtapa]);
+
+  const municipiosCatalog = useMemo(() => {
+    const map = new Map<string, { nome_municipio: string; regiao: string }>();
+    for (const m of dashboardData.municipios) {
+      if (!map.has(m.cod_ibge)) {
+        map.set(m.cod_ibge, {
+          nome_municipio: m.nome_municipio,
+          regiao: m.regiao,
+        });
+      }
+    }
+    return map;
+  }, []);
 
   const sliceByContext = useMemo(() => {
-    return dashboardData.municipios.filter((m) => {
-      if (m.ano !== selectedAno || m.etapa_ensino !== selectedEtapa) return false;
-      if (selectedRegiao !== "Todas" && m.regiao !== selectedRegiao) return false;
-      return true;
-    });
-  }, [selectedAno, selectedEtapa, selectedRegiao]);
+    if (selectedRegiao === "Todas") return yearEtapaRecords;
+    return yearEtapaRecords.filter((m) => m.regiao === selectedRegiao);
+  }, [yearEtapaRecords, selectedRegiao]);
 
   const scatterRecords = useMemo(() => {
     if (selectedQuadrante === "Todos") return sliceByContext;
@@ -75,6 +94,16 @@ export default function App() {
     return dashboardData.evolucao.filter((e) => e.etapa_ensino === selectedEtapa);
   }, [selectedEtapa]);
 
+  const selectedTrajectory = useMemo(() => {
+    const targetCod =
+      selectedCodIbge ??
+      (highlightedIds.size === 1 ? Array.from(highlightedIds)[0] : null);
+    if (!targetCod) return [];
+    return dashboardData.municipios
+      .filter((m) => m.cod_ibge === targetCod && m.etapa_ensino === selectedEtapa)
+      .sort((a, b) => a.ano - b.ano);
+  }, [selectedCodIbge, highlightedIds, selectedEtapa]);
+
   const hasActiveFilters =
     selectedAno !== ANO_PADRAO ||
     selectedEtapa !== "Anos Iniciais" ||
@@ -90,16 +119,23 @@ export default function App() {
     setSearchQuery("");
     setSelectedQuadrante("Todos");
     setSelectedCodIbge(null);
+    setIsProfileOpen(false);
   }
 
-  function handleToggleMunicipio(codIbge: string) {
-    setSelectedCodIbge((prev) => (prev === codIbge ? null : codIbge));
+  function handleSelectMunicipio(codIbge: string) {
+    setSelectedCodIbge(codIbge);
+    setIsProfileOpen(true);
   }
 
   function handleSelectMunicipioName(nome: string) {
-    setSearchQuery(nome);
-    setSelectedCodIbge(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const found = yearEtapaRecords.find((m) => m.nome_municipio === nome);
+    if (found) {
+      setSelectedCodIbge(found.cod_ibge);
+      setIsProfileOpen(true);
+    } else {
+      setSearchQuery(nome);
+      setSelectedCodIbge(null);
+    }
   }
 
   return (
@@ -156,16 +192,31 @@ export default function App() {
           selectedRegiao={selectedRegiao}
         />
 
+        <PernambucoMap
+          yearEtapaRecords={yearEtapaRecords}
+          activeRecords={scatterRecords}
+          municipiosCatalog={municipiosCatalog}
+          highlightedIds={highlightedIds}
+          hasHighlight={normalizedQuery.length > 0 || selectedCodIbge !== null}
+          selectedAno={selectedAno}
+          selectedEtapa={selectedEtapa}
+          selectedQuadrante={selectedQuadrante}
+          onQuadranteChange={setSelectedQuadrante}
+          onSelectMunicipio={handleSelectMunicipio}
+        />
+
         <EfficiencyScatter
           records={scatterRecords}
           highlightedIds={highlightedIds}
           hasHighlight={normalizedQuery.length > 0 || selectedCodIbge !== null}
+          selectedTrajectory={selectedTrajectory}
           benchmark={benchmark}
           selectedAno={selectedAno}
           selectedEtapa={selectedEtapa}
           selectedQuadrante={selectedQuadrante}
           onQuadranteChange={setSelectedQuadrante}
-          onSelectMunicipio={handleToggleMunicipio}
+          onSelectMunicipio={handleSelectMunicipio}
+          onOpenProfile={handleSelectMunicipio}
         />
 
         <RegionalComparison
@@ -189,9 +240,18 @@ export default function App() {
           selectedQuadrante={selectedQuadrante}
           selectedCodIbge={selectedCodIbge}
           onQuadranteChange={setSelectedQuadrante}
-          onRowClick={handleToggleMunicipio}
+          onRowClick={handleSelectMunicipio}
         />
       </main>
+
+      <MunicipalityProfile
+        codIbge={isProfileOpen ? selectedCodIbge : null}
+        allMunicipios={dashboardData.municipios}
+        benchmarks={dashboardData.benchmarks}
+        selectedAno={selectedAno}
+        selectedEtapa={selectedEtapa}
+        onClose={() => setIsProfileOpen(false)}
+      />
 
       <footer className="mt-10 border-t border-[#E2E8F0] bg-[#FFFFFF]">
         <div className="mx-auto max-w-7xl px-4 py-6 text-xs leading-relaxed text-[#475569] sm:px-6 lg:px-8">

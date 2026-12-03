@@ -26,12 +26,14 @@ interface EfficiencyScatterProps {
   records: MunicipioRecord[];
   highlightedIds: Set<string>;
   hasHighlight: boolean;
+  selectedTrajectory: MunicipioRecord[];
   benchmark: BenchmarkRecord | undefined;
   selectedAno: number;
   selectedEtapa: string;
   selectedQuadrante: Quadrante | "Todos";
   onQuadranteChange: (q: Quadrante | "Todos") => void;
   onSelectMunicipio: (codIbge: string) => void;
+  onOpenProfile: (codIbge: string) => void;
 }
 
 interface CustomTooltipProps {
@@ -126,40 +128,91 @@ function HighlightDot({ cx, cy, payload, showLabel }: HighlightDotProps) {
   );
 }
 
+function TrajectoryDot({
+  cx,
+  cy,
+  payload,
+  selectedAno,
+}: {
+  cx?: number;
+  cy?: number;
+  payload?: MunicipioRecord;
+  selectedAno: number;
+}) {
+  if (cx === undefined || cy === undefined || !payload) return null;
+  const isCurrent = payload.ano === selectedAno;
+  const fill = isCurrent ? QUADRANT_COLORS[payload.quadrante] : "#FFFFFF";
+
+  return (
+    <g>
+      <circle
+        cx={cx}
+        cy={cy}
+        r={isCurrent ? 7.5 : 4.5}
+        fill={fill}
+        stroke={isCurrent ? "#0F172A" : "#334155"}
+        strokeWidth={isCurrent ? 2.2 : 1.6}
+      />
+      <text
+        x={cx}
+        y={cy - (isCurrent ? 11 : 8)}
+        textAnchor="middle"
+        fill={isCurrent ? "#0F172A" : "#475569"}
+        fontSize={isCurrent ? 11 : 10}
+        fontWeight={isCurrent ? 700 : 500}
+      >
+        {payload.ano}
+      </text>
+    </g>
+  );
+}
+
 export function EfficiencyScatter({
   records,
   highlightedIds,
   hasHighlight,
+  selectedTrajectory,
   benchmark,
   selectedAno,
   selectedEtapa,
   selectedQuadrante,
   onQuadranteChange,
   onSelectMunicipio,
+  onOpenProfile,
 }: EfficiencyScatterProps) {
+  const showTrajectory = selectedTrajectory.length >= 2;
   const regularPoints = hasHighlight
     ? records.filter((r) => !highlightedIds.has(r.cod_ibge))
     : records;
-  const highlightedPoints = hasHighlight
-    ? records.filter((r) => highlightedIds.has(r.cod_ibge))
-    : [];
+  const highlightedPoints =
+    hasHighlight && !showTrajectory
+      ? records.filter((r) => highlightedIds.has(r.cod_ibge))
+      : [];
 
-  const maxGasto = records.reduce(
+  const allPointsForDomain = showTrajectory
+    ? [...records, ...selectedTrajectory]
+    : records;
+
+  const maxGasto = allPointsForDomain.reduce(
     (max, r) => (r.gasto_per_capita > max ? r.gasto_per_capita : max),
     2000
   );
   const xMax = Math.ceil((maxGasto + 250) / 500) * 500;
 
-  const minIdeb = records.reduce(
+  const minIdeb = allPointsForDomain.reduce(
     (min, r) => (r.nota_ideb < min ? r.nota_ideb : min),
     4
   );
-  const maxIdeb = records.reduce(
+  const maxIdeb = allPointsForDomain.reduce(
     (max, r) => (r.nota_ideb > max ? r.nota_ideb : max),
     7
   );
   const yMin = Math.max(0, Math.floor((minIdeb - 0.4) * 2) / 2);
   const yMax = Math.min(10, Math.ceil((maxIdeb + 0.5) * 2) / 2);
+
+  const bannerPoints = hasHighlight
+    ? records.filter((r) => highlightedIds.has(r.cod_ibge))
+    : [];
 
   return (
     <section className="rounded border border-[#E2E8F0] bg-[#FFFFFF] p-5">
@@ -199,23 +252,27 @@ export function EfficiencyScatter({
         </div>
       </div>
 
-      {hasHighlight && highlightedPoints.length > 0 && (
+      {hasHighlight && bannerPoints.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#334155]">
           <span className="font-semibold text-[#0F172A]">
-            Destaque no gráfico ({highlightedPoints.length}):
+            {showTrajectory
+              ? `Trajetória ${selectedTrajectory[0].ano} a ${selectedTrajectory[selectedTrajectory.length - 1].ano}:`
+              : `Destaque no gráfico (${bannerPoints.length}):`}
           </span>
-          {highlightedPoints.slice(0, 6).map((item) => (
-            <span
+          {bannerPoints.slice(0, 6).map((item) => (
+            <button
               key={item.cod_ibge}
-              className="rounded border border-[#CBD5E1] bg-[#FFFFFF] px-2 py-0.5 tabular-nums text-[#0F172A]"
+              type="button"
+              onClick={() => onOpenProfile(item.cod_ibge)}
+              className="cursor-pointer rounded border border-[#CBD5E1] bg-[#FFFFFF] px-2 py-0.5 tabular-nums text-[#0F172A] hover:border-[#1D4E89] hover:text-[#1D4E89]"
             >
               {item.nome_municipio}: {formatCurrency(item.gasto_per_capita)} |
-              IDEB {formatIdeb(item.nota_ideb)}
-            </span>
+              IDEB {formatIdeb(item.nota_ideb)} (ver ficha)
+            </button>
           ))}
-          {highlightedPoints.length > 6 && (
+          {bannerPoints.length > 6 && (
             <span className="text-[#64748B]">
-              +{highlightedPoints.length - 6} municípios
+              +{bannerPoints.length - 6} municípios
             </span>
           )}
         </div>
@@ -320,11 +377,46 @@ export function EfficiencyScatter({
               ))}
             </Scatter>
 
+            {showTrajectory && (
+              <Scatter
+                name="Trajetória"
+                data={selectedTrajectory}
+                line={{ stroke: "#334155", strokeWidth: 1.75, strokeDasharray: "4 3" }}
+                lineType="joint"
+                isAnimationActive={false}
+                onClick={(entry) => {
+                  if (entry && entry.cod_ibge) {
+                    onOpenProfile(String(entry.cod_ibge));
+                  }
+                }}
+                shape={(props: unknown) => {
+                  const p = props as {
+                    cx?: number;
+                    cy?: number;
+                    payload?: MunicipioRecord;
+                  };
+                  return (
+                    <TrajectoryDot
+                      cx={p.cx}
+                      cy={p.cy}
+                      payload={p.payload}
+                      selectedAno={selectedAno}
+                    />
+                  );
+                }}
+              />
+            )}
+
             {highlightedPoints.length > 0 && (
               <Scatter
                 name="Destaque"
                 data={highlightedPoints}
                 isAnimationActive={false}
+                onClick={(entry) => {
+                  if (entry && entry.cod_ibge) {
+                    onOpenProfile(String(entry.cod_ibge));
+                  }
+                }}
                 shape={(props: unknown) => {
                   const p = props as {
                     cx?: number;
