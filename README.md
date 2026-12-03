@@ -18,7 +18,7 @@ Os municípios de Pernambuco que investem mais por habitante em educação entre
 ## Capturas de Tela
 
 ### Visão geral e matriz de eficiência (2025)
-![Visão geral e matriz de eficiência em 2025](docs/images/01_visao_geral_dispersao.jpg)
+![Visão geral e matriz de eficiência em 2025](docs/images/01_visao_geral_dispersao.png)
 
 ### Busca e destaque de município no gráfico
 ![Busca e destaque de município na matriz de eficiência](docs/images/02_busca_municipio.png)
@@ -26,13 +26,13 @@ Os municípios de Pernambuco que investem mais por habitante em educação entre
 ### Comparativo entre mesorregiões e evolução 2019 a 2025
 
 **Maiores avanços de nota:**
-![Comparativo regional e maiores avanços 2019 a 2025](docs/images/03a_regional_evolucao_avancos.jpg)
+![Comparativo regional e maiores avanços 2019 a 2025](docs/images/03a_regional_evolucao_avancos.png)
 
 **Maiores recuos apesar do aumento de gasto:**
 ![Comparativo regional e maiores recuos 2019 a 2025](docs/images/03b_regional_evolucao_recuos.png)
 
 ### Tabela comparativa filtrada por quadrante
-![Tabela comparativa filtrada por Alta Eficiência](docs/images/04_tabela_municipios.jpg)
+![Tabela comparativa filtrada por Alta Eficiência](docs/images/04_tabela_municipios.png)
 
 ## Fontes de Dados
 
