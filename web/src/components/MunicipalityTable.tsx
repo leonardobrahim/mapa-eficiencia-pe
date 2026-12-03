@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   MunicipioRecord,
   QUADRANT_BADGE_CLASSES,
@@ -53,6 +53,14 @@ export function MunicipalityTable({
 }: MunicipalityTableProps) {
   const [sortField, setSortField] = useState<SortField>("nota_ideb");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [showAllRows, setShowAllRows] = useState<boolean>(false);
+
+  const pageSize = 20;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [records, sortField, sortDirection]);
 
   function handleSort(field: SortField) {
     if (field === sortField) {
@@ -163,6 +171,11 @@ export function MunicipalityTable({
     );
   }
 
+  const totalPages = Math.max(1, Math.ceil(sortedRecords.length / pageSize));
+  const visibleRecords = showAllRows
+    ? sortedRecords
+    : sortedRecords.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
   const quadrantCounts = useMemo(() => {
     const counts: Record<string, number> = { Todos: allSliceRecords.length };
     for (const q of QUADRANT_ORDER) {
@@ -181,7 +194,7 @@ export function MunicipalityTable({
           <p className="mt-0.5 text-xs text-[#475569]">
             Exibindo {formatInteger(sortedRecords.length)}{" "}
             {sortedRecords.length === 1 ? "município" : "municípios"}. Clique nos
-            cabeçalhos para ordenar ou em uma linha para destacar no gráfico.
+            cabeçalhos para ordenar ou em uma linha para abrir a ficha histórica.
           </p>
         </div>
 
@@ -189,24 +202,28 @@ export function MunicipalityTable({
           type="button"
           onClick={handleExportCsv}
           disabled={sortedRecords.length === 0}
-          className="cursor-pointer rounded border border-[#1D4E89] bg-[#1D4E89] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#163C6B] disabled:cursor-not-allowed disabled:opacity-40"
+          className="cursor-pointer rounded border border-[#1D4E89] bg-[#1D4E89] px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08)] transition-all hover:bg-[#163C6B] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Exportar CSV ({sortedRecords.length})
         </button>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+          Filtrar:
+        </span>
         {(["Todos", ...QUADRANT_ORDER] as const).map((q) => {
           const active = selectedQuadrante === q;
           return (
             <button
               key={q}
               type="button"
+              aria-pressed={active}
               onClick={() => onQuadranteChange(q)}
-              className={`cursor-pointer rounded border px-2.5 py-1 text-xs font-medium tabular-nums transition-colors ${
+              className={`cursor-pointer rounded border px-2.5 py-1 text-xs font-semibold tabular-nums transition-all active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 ${
                 active
-                  ? "border-[#1D4E89] bg-[#1D4E89] text-white"
-                  : "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A]"
+                  ? "border-[#1D4E89] bg-[#1D4E89] text-white shadow-xs"
+                  : "border-[#CBD5E1] bg-white text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-[#1D4E89] hover:bg-[#F8FAFC] hover:text-[#1D4E89]"
               }`}
             >
               {q} ({quadrantCounts[q] ?? 0})
@@ -282,17 +299,18 @@ export function MunicipalityTable({
                   Quadrante{renderSortIndicator("quadrante")}
                 </button>
               </th>
+              <th className="px-3 py-2.5 text-right">Ficha</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E2E8F0]">
-            {sortedRecords.length === 0 ? (
+            {visibleRecords.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-sm text-[#64748B]">
+                <td colSpan={8} className="px-3 py-8 text-center text-sm text-[#64748B]">
                   Nenhum município encontrado para os filtros selecionados.
                 </td>
               </tr>
             ) : (
-              sortedRecords.map((item) => {
+              visibleRecords.map((item) => {
                 const isSelected = selectedCodIbge === item.cod_ibge;
                 const deltaColor =
                   item.variacao_ideb === null
@@ -307,13 +325,13 @@ export function MunicipalityTable({
                   <tr
                     key={item.cod_ibge}
                     onClick={() => onRowClick(item.cod_ibge)}
-                    className={`cursor-pointer transition-colors ${
+                    className={`group cursor-pointer transition-colors ${
                       isSelected
                         ? "bg-[#1D4E89]/10"
-                        : "hover:bg-[#F8FAFC]"
+                        : "hover:bg-[#F1F5F9]/80"
                     }`}
                   >
-                    <td className="px-3 py-2.5 font-medium text-[#0F172A]">
+                    <td className="px-3 py-2.5 font-medium text-[#0F172A] group-hover:text-[#1D4E89]">
                       {item.nome_municipio}
                     </td>
                     <td className="px-3 py-2.5 text-[#475569]">{item.regiao}</td>
@@ -338,6 +356,11 @@ export function MunicipalityTable({
                         {item.quadrante}
                       </span>
                     </td>
+                    <td className="px-3 py-2.5 text-right">
+                      <span className="inline-block rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#475569] transition-colors group-hover:border-[#1D4E89] group-hover:text-[#1D4E89]">
+                        Abrir ›
+                      </span>
+                    </td>
                   </tr>
                 );
               })
@@ -345,6 +368,53 @@ export function MunicipalityTable({
           </tbody>
         </table>
       </div>
+
+      {sortedRecords.length > pageSize && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] pt-3 text-xs text-[#475569]">
+          <span className="tabular-nums">
+            {showAllRows
+              ? `Mostrando todos os ${formatInteger(sortedRecords.length)} municípios`
+              : `Mostrando ${(currentPage - 1) * pageSize + 1} a ${Math.min(
+                  currentPage * pageSize,
+                  sortedRecords.length
+                )} de ${formatInteger(sortedRecords.length)} municípios`}
+          </span>
+
+          <div className="flex items-center gap-2">
+            {!showAllRows && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-semibold text-[#334155] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors hover:border-[#1D4E89] hover:text-[#1D4E89] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Anterior
+                </button>
+                <span className="px-1 font-medium tabular-nums text-[#0F172A]">
+                  Página {currentPage} de {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-semibold text-[#334155] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors hover:border-[#1D4E89] hover:text-[#1D4E89] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Próxima
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowAllRows((prev) => !prev)}
+              className="cursor-pointer rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1 font-semibold text-[#334155] transition-colors hover:border-[#94A3B8] hover:bg-white hover:text-[#0F172A]"
+            >
+              {showAllRows ? "Paginar (20)" : "Ver todos"}
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

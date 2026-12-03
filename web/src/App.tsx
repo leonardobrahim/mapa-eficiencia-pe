@@ -7,7 +7,13 @@ import { MunicipalityProfile } from "./components/MunicipalityProfile";
 import { MunicipalityTable } from "./components/MunicipalityTable";
 import { PernambucoMap } from "./components/PernambucoMap";
 import { RegionalComparison } from "./components/RegionalComparison";
-import { DashboardData, Quadrante, normalizeText } from "./types";
+import {
+  DashboardData,
+  PopulationBand,
+  Quadrante,
+  matchesPopulationBand,
+  normalizeText,
+} from "./types";
 
 const dashboardData = rawDashboardData as DashboardData;
 const ETAPAS_ORDENADAS = ["Anos Iniciais", "Anos Finais"];
@@ -18,6 +24,7 @@ export default function App() {
   const [selectedAno, setSelectedAno] = useState<number>(ANO_PADRAO);
   const [selectedEtapa, setSelectedEtapa] = useState<string>("Anos Iniciais");
   const [selectedRegiao, setSelectedRegiao] = useState<string>("Todas");
+  const [selectedPorte, setSelectedPorte] = useState<PopulationBand>("Todos");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedQuadrante, setSelectedQuadrante] = useState<Quadrante | "Todos">(
     "Todos"
@@ -45,9 +52,12 @@ export default function App() {
   }, []);
 
   const sliceByContext = useMemo(() => {
-    if (selectedRegiao === "Todas") return yearEtapaRecords;
-    return yearEtapaRecords.filter((m) => m.regiao === selectedRegiao);
-  }, [yearEtapaRecords, selectedRegiao]);
+    return yearEtapaRecords.filter((m) => {
+      if (selectedRegiao !== "Todas" && m.regiao !== selectedRegiao) return false;
+      if (!matchesPopulationBand(m.populacao_referencia, selectedPorte)) return false;
+      return true;
+    });
+  }, [yearEtapaRecords, selectedRegiao, selectedPorte]);
 
   const scatterRecords = useMemo(() => {
     if (selectedQuadrante === "Todos") return sliceByContext;
@@ -108,6 +118,7 @@ export default function App() {
     selectedAno !== ANO_PADRAO ||
     selectedEtapa !== "Anos Iniciais" ||
     selectedRegiao !== "Todas" ||
+    selectedPorte !== "Todos" ||
     searchQuery.trim() !== "" ||
     selectedQuadrante !== "Todos" ||
     selectedCodIbge !== null;
@@ -116,6 +127,7 @@ export default function App() {
     setSelectedAno(ANO_PADRAO);
     setSelectedEtapa("Anos Iniciais");
     setSelectedRegiao("Todas");
+    setSelectedPorte("Todos");
     setSearchQuery("");
     setSelectedQuadrante("Todos");
     setSelectedCodIbge(null);
@@ -163,6 +175,7 @@ export default function App() {
         selectedAno={selectedAno}
         selectedEtapa={selectedEtapa}
         selectedRegiao={selectedRegiao}
+        selectedPorte={selectedPorte}
         searchQuery={searchQuery}
         onAnoChange={(ano) => {
           setSelectedAno(ano);
@@ -174,6 +187,10 @@ export default function App() {
         }}
         onRegiaoChange={(regiao) => {
           setSelectedRegiao(regiao);
+          setSelectedCodIbge(null);
+        }}
+        onPorteChange={(porte) => {
+          setSelectedPorte(porte);
           setSelectedCodIbge(null);
         }}
         onSearchChange={(q) => {
@@ -190,6 +207,7 @@ export default function App() {
           benchmark={benchmark}
           selectedAno={selectedAno}
           selectedRegiao={selectedRegiao}
+          selectedPorte={selectedPorte}
         />
 
         <PernambucoMap
@@ -209,6 +227,7 @@ export default function App() {
           records={scatterRecords}
           highlightedIds={highlightedIds}
           hasHighlight={normalizedQuery.length > 0 || selectedCodIbge !== null}
+          searchQuery={searchQuery}
           selectedTrajectory={selectedTrajectory}
           benchmark={benchmark}
           selectedAno={selectedAno}
@@ -217,6 +236,11 @@ export default function App() {
           onQuadranteChange={setSelectedQuadrante}
           onSelectMunicipio={handleSelectMunicipio}
           onOpenProfile={handleSelectMunicipio}
+          onClearHighlight={() => {
+            setSelectedCodIbge(null);
+            setIsProfileOpen(false);
+            setSearchQuery("");
+          }}
         />
 
         <RegionalComparison
@@ -225,6 +249,7 @@ export default function App() {
           selectedAno={selectedAno}
           selectedEtapa={selectedEtapa}
           selectedRegiao={selectedRegiao}
+          selectedPorte={selectedPorte}
           onSelectRegiao={(reg) => {
             setSelectedRegiao(reg);
             setSelectedCodIbge(null);

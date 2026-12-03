@@ -12,12 +12,15 @@ import {
 } from "recharts";
 import {
   EvolucaoRecord,
+  PopulationBand,
   RegiaoRecord,
   formatCurrency,
   formatIdeb,
   formatInteger,
   formatSignedDelta,
   formatSignedPercent,
+  getPopulationBandLabel,
+  matchesPopulationBand,
 } from "../types";
 
 interface RegionalComparisonProps {
@@ -26,6 +29,7 @@ interface RegionalComparisonProps {
   selectedAno: number;
   selectedEtapa: string;
   selectedRegiao: string;
+  selectedPorte: PopulationBand;
   onSelectRegiao: (regiao: string) => void;
   onSelectMunicipioName: (nome: string) => void;
 }
@@ -71,6 +75,7 @@ export function RegionalComparison({
   selectedAno,
   selectedEtapa,
   selectedRegiao,
+  selectedPorte,
   onSelectRegiao,
   onSelectMunicipioName,
 }: RegionalComparisonProps) {
@@ -80,10 +85,18 @@ export function RegionalComparison({
     (a, b) => b.nota_ideb_media - a.nota_ideb_media
   );
 
-  const filteredEvolucao =
-    selectedRegiao === "Todas"
-      ? evolucaoData
-      : evolucaoData.filter((e) => e.regiao === selectedRegiao);
+  const filteredEvolucao = evolucaoData.filter((e) => {
+    if (selectedRegiao !== "Todas" && e.regiao !== selectedRegiao) return false;
+    if (!matchesPopulationBand(e.populacao, selectedPorte)) return false;
+    return true;
+  });
+
+  const evolutionFilterLabel = [
+    selectedRegiao !== "Todas" ? selectedRegiao : null,
+    selectedPorte !== "Todos" ? getPopulationBandLabel(selectedPorte) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const maioresAvancos = [...filteredEvolucao]
     .filter((e) => e.variacao_nota > 0)
@@ -251,31 +264,33 @@ export function RegionalComparison({
             Evolução {anoInicial} a {anoFinal} ({selectedEtapa})
           </h2>
           <p className="mt-0.5 text-xs text-[#475569]">
-            {selectedRegiao === "Todas"
-              ? "Destaques extremos no estado. Clique no município para localizar no gráfico."
-              : `Recorte filtrado: ${selectedRegiao}.`}
+            {evolutionFilterLabel
+              ? `Recorte filtrado: ${evolutionFilterLabel}.`
+              : "Destaques extremos no estado. Clique em um município para abrir a ficha histórica."}
           </p>
         </div>
 
-        <div className="mt-3 inline-flex w-full rounded border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
+        <div className="mt-3 inline-flex w-full rounded border border-[#CBD5E1] bg-[#F1F5F9] p-0.5">
           <button
             type="button"
+            aria-pressed={evolutionTab === "avancos"}
             onClick={() => setEvolutionTab("avancos")}
-            className={`flex-1 cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`flex-1 cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E7D5B]/40 ${
               evolutionTab === "avancos"
-                ? "bg-[#2E7D5B] text-white"
-                : "text-[#475569] hover:text-[#0F172A]"
+                ? "bg-[#2E7D5B] text-white shadow-xs"
+                : "text-[#334155] hover:bg-white hover:text-[#0F172A]"
             }`}
           >
             Maiores avanços ({maioresAvancos.length})
           </button>
           <button
             type="button"
+            aria-pressed={evolutionTab === "recuos"}
             onClick={() => setEvolutionTab("recuos")}
-            className={`flex-1 cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`flex-1 cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B84A39]/40 ${
               evolutionTab === "recuos"
-                ? "bg-[#B84A39] text-white"
-                : "text-[#475569] hover:text-[#0F172A]"
+                ? "bg-[#B84A39] text-white shadow-xs"
+                : "text-[#334155] hover:bg-white hover:text-[#0F172A]"
             }`}
           >
             Maiores recuos ({maioresRecuos.length})
@@ -299,33 +314,43 @@ export function RegionalComparison({
             activeList.map((item) => {
               const isAdvance = evolutionTab === "avancos";
               return (
-                <li
-                  key={item.cod_ibge}
-                  onClick={() => onSelectMunicipioName(item.nome_municipio)}
-                  className="flex cursor-pointer items-center justify-between gap-2 py-2.5 text-xs hover:bg-[#F8FAFC]"
-                >
-                  <div>
-                    <p className="font-semibold text-[#0F172A]">
-                      {item.nome_municipio}
-                    </p>
-                    <p className="text-[11px] text-[#64748B]">
-                      {shortRegionName(item.regiao)} | Gasto{" "}
-                      {formatSignedPercent(item.variacao_gasto_pct)}
-                    </p>
-                  </div>
-                  <div className="text-right tabular-nums">
-                    <p
-                      className={`font-bold ${
-                        isAdvance ? "text-[#2E7D5B]" : "text-[#B84A39]"
-                      }`}
-                    >
-                      {formatSignedDelta(item.variacao_nota)} pts
-                    </p>
-                    <p className="text-[11px] text-[#475569]">
-                      {formatIdeb(item.nota_ideb_inicial)} para{" "}
-                      {formatIdeb(item.nota_ideb_final)}
-                    </p>
-                  </div>
+                <li key={item.cod_ibge}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectMunicipioName(item.nome_municipio)}
+                    className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded px-2 py-2.5 text-left text-xs transition-colors hover:bg-[#F1F5F9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40"
+                  >
+                    <div>
+                      <p className="font-semibold text-[#0F172A] group-hover:text-[#1D4E89]">
+                        {item.nome_municipio}
+                      </p>
+                      <p className="text-[11px] text-[#64748B]">
+                        {shortRegionName(item.regiao)} | Gasto{" "}
+                        {formatSignedPercent(item.variacao_gasto_pct)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <div className="text-right tabular-nums">
+                        <p
+                          className={`font-bold ${
+                            isAdvance ? "text-[#2E7D5B]" : "text-[#B84A39]"
+                          }`}
+                        >
+                          {formatSignedDelta(item.variacao_nota)} pts
+                        </p>
+                        <p className="text-[11px] text-[#475569]">
+                          {formatIdeb(item.nota_ideb_inicial)} para{" "}
+                          {formatIdeb(item.nota_ideb_final)}
+                        </p>
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="text-sm font-semibold text-[#CBD5E1] transition-colors group-hover:text-[#1D4E89]"
+                      >
+                        ›
+                      </span>
+                    </div>
+                  </button>
                 </li>
               );
             })

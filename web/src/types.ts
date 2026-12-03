@@ -113,6 +113,47 @@ export const QUADRANT_ORDER: Quadrante[] = [
   "Baixo Investimento / Baixo Retorno",
 ];
 
+export type PopulationBand =
+  | "Todos"
+  | "ate_10k"
+  | "10k_25k"
+  | "25k_50k"
+  | "50k_100k"
+  | "acima_100k";
+
+export const POPULATION_BANDS: Array<{ id: PopulationBand; label: string }> = [
+  { id: "Todos", label: "Todos os portes" },
+  { id: "ate_10k", label: "Até 10 mil hab." },
+  { id: "10k_25k", label: "10 mil a 25 mil hab." },
+  { id: "25k_50k", label: "25 mil a 50 mil hab." },
+  { id: "50k_100k", label: "50 mil a 100 mil hab." },
+  { id: "acima_100k", label: "Acima de 100 mil hab." },
+];
+
+export function matchesPopulationBand(
+  populacao: number,
+  band: PopulationBand
+): boolean {
+  switch (band) {
+    case "ate_10k":
+      return populacao < 10_000;
+    case "10k_25k":
+      return populacao >= 10_000 && populacao < 25_000;
+    case "25k_50k":
+      return populacao >= 25_000 && populacao < 50_000;
+    case "50k_100k":
+      return populacao >= 50_000 && populacao < 100_000;
+    case "acima_100k":
+      return populacao >= 100_000;
+    default:
+      return true;
+  }
+}
+
+export function getPopulationBandLabel(band: PopulationBand): string {
+  return POPULATION_BANDS.find((b) => b.id === band)?.label ?? "Todos os portes";
+}
+
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
@@ -168,4 +209,104 @@ export function computeMedian(values: number[]): number {
     return (sorted[mid - 1] + sorted[mid]) / 2;
   }
   return sorted[mid];
+}
+
+export function computePearson(xs: number[], ys: number[]): number | null {
+  const n = xs.length;
+  if (n < 3 || ys.length !== n) return null;
+
+  let sumX = 0;
+  let sumY = 0;
+  for (let i = 0; i < n; i += 1) {
+    sumX += xs[i];
+    sumY += ys[i];
+  }
+  const meanX = sumX / n;
+  const meanY = sumY / n;
+
+  let cov = 0;
+  let varX = 0;
+  let varY = 0;
+  for (let i = 0; i < n; i += 1) {
+    const dx = xs[i] - meanX;
+    const dy = ys[i] - meanY;
+    cov += dx * dy;
+    varX += dx * dx;
+    varY += dy * dy;
+  }
+
+  if (varX === 0 || varY === 0) return null;
+  return cov / Math.sqrt(varX * varY);
+}
+
+// Atribui postos medios em caso de empate, equivalente ao metodo "average" do pandas/scipy.
+function computeAverageRanks(values: number[]): number[] {
+  const indexed = values.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+  const ranks = new Array<number>(values.length);
+  let i = 0;
+  while (i < indexed.length) {
+    let j = i;
+    while (j + 1 < indexed.length && indexed[j + 1].v === indexed[i].v) {
+      j += 1;
+    }
+    const avgRank = (i + j) / 2 + 1;
+    for (let k = i; k <= j; k += 1) {
+      ranks[indexed[k].i] = avgRank;
+    }
+    i = j + 1;
+  }
+  return ranks;
+}
+
+export function computeSpearman(xs: number[], ys: number[]): number | null {
+  if (xs.length < 3 || ys.length !== xs.length) return null;
+  return computePearson(computeAverageRanks(xs), computeAverageRanks(ys));
+}
+
+export function describeCorrelation(value: number | null): string {
+  if (value === null || Number.isNaN(value)) {
+    return "Amostra insuficiente";
+  }
+  const abs = Math.abs(value);
+  if (abs < 0.1) return "Sem relação clara";
+  const direction = value > 0 ? "Positiva" : "Inversa";
+  if (abs < 0.3) return `${direction} fraca`;
+  if (abs < 0.6) return `${direction} moderada`;
+  return `${direction} forte`;
+}
+
+export function explainCorrelationPlain(
+  spearman: number | null,
+  pearson: number | null,
+  count: number
+): string {
+  const ref = spearman ?? pearson;
+  if (ref === null || Number.isNaN(ref) || count < 3) {
+    return "Amostra insuficiente neste recorte para avaliar a relação entre gasto e nota.";
+  }
+
+  const labelCount = `${count} ${count === 1 ? "município" : "municípios"}`;
+  const abs = Math.abs(ref);
+
+  if (abs < 0.1) {
+    return `Neste recorte (${labelCount}), praticamente não há relação entre gastar mais por habitante e obter notas maiores no IDEB.`;
+  }
+  if (ref > 0 && abs < 0.3) {
+    return `Neste recorte (${labelCount}), a relação é fraca: gastar mais por habitante não garante nota maior no IDEB.`;
+  }
+  if (ref > 0 && abs < 0.6) {
+    return `Neste recorte (${labelCount}), há tendência moderada: municípios com maior gasto por habitante tendem a alcançar notas mais altas.`;
+  }
+  if (ref > 0) {
+    return `Neste recorte (${labelCount}), há forte associação: maior gasto por habitante acompanha notas mais altas no IDEB.`;
+  }
+  if (abs < 0.3) {
+    return `Neste recorte (${labelCount}), a relação é fraca e inversa: gastos maiores não se traduziram em notas mais altas.`;
+  }
+  return `Neste recorte (${labelCount}), há relação inversa: municípios com maior gasto por habitante registraram notas menores no IDEB.`;
+}
+
+export function formatCorrelation(value: number | null): string {
+  if (value === null || Number.isNaN(value)) return "—";
+  return value.toFixed(2).replace(".", ",");
 }

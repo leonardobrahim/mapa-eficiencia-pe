@@ -1,10 +1,12 @@
 import {
   BenchmarkRecord,
   MunicipioRecord,
+  PopulationBand,
   computeMedian,
   formatCurrency,
   formatIdeb,
   formatInteger,
+  getPopulationBandLabel,
 } from "../types";
 
 interface KpiCardsProps {
@@ -12,6 +14,7 @@ interface KpiCardsProps {
   benchmark: BenchmarkRecord | undefined;
   selectedAno: number;
   selectedRegiao: string;
+  selectedPorte: PopulationBand;
 }
 
 export function KpiCards({
@@ -19,6 +22,7 @@ export function KpiCards({
   benchmark,
   selectedAno,
   selectedRegiao,
+  selectedPorte,
 }: KpiCardsProps) {
   const total = records.length;
   const medianGasto = computeMedian(records.map((r) => r.gasto_per_capita));
@@ -40,6 +44,14 @@ export function KpiCards({
   const pctAlta = total > 0 ? ((100 * altaEficiencia) / total).toFixed(1).replace(".", ",") : "0,0";
   const pctAlerta = total > 0 ? ((100 * alertaIneficiencia) / total).toFixed(1).replace(".", ",") : "0,0";
 
+  const contextParts: string[] = [];
+  if (selectedRegiao !== "Todas") contextParts.push(selectedRegiao);
+  if (selectedPorte !== "Todos") contextParts.push(getPopulationBandLabel(selectedPorte));
+  const sliceSubtitle =
+    contextParts.length > 0
+      ? contextParts.join(" · ")
+      : `Rede municipal com nota e DCA em ${selectedAno}`;
+
   return (
     <section
       aria-label="Indicadores do recorte"
@@ -52,11 +64,7 @@ export function KpiCards({
         <p className="mt-2 text-2xl font-bold tabular-nums text-[#0F172A]">
           {formatInteger(total)}
         </p>
-        <p className="mt-1 text-xs text-[#64748B]">
-          {selectedRegiao === "Todas"
-            ? `Rede municipal com nota e DCA em ${selectedAno}`
-            : selectedRegiao}
-        </p>
+        <p className="mt-1 text-xs text-[#64748B]">{sliceSubtitle}</p>
       </div>
 
       <div className="rounded border border-[#E2E8F0] bg-[#FFFFFF] p-4">

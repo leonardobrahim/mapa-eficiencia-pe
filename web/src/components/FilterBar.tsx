@@ -1,3 +1,5 @@
+import { POPULATION_BANDS, PopulationBand } from "../types";
+
 interface FilterBarProps {
   anos: number[];
   etapas: string[];
@@ -5,10 +7,12 @@ interface FilterBarProps {
   selectedAno: number;
   selectedEtapa: string;
   selectedRegiao: string;
+  selectedPorte: PopulationBand;
   searchQuery: string;
   onAnoChange: (ano: number) => void;
   onEtapaChange: (etapa: string) => void;
   onRegiaoChange: (regiao: string) => void;
+  onPorteChange: (porte: PopulationBand) => void;
   onSearchChange: (query: string) => void;
   onResetFilters: () => void;
   hasActiveFilters: boolean;
@@ -21,10 +25,12 @@ export function FilterBar({
   selectedAno,
   selectedEtapa,
   selectedRegiao,
+  selectedPorte,
   searchQuery,
   onAnoChange,
   onEtapaChange,
   onRegiaoChange,
+  onPorteChange,
   onSearchChange,
   onResetFilters,
   hasActiveFilters,
@@ -36,18 +42,19 @@ export function FilterBar({
           <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
             Ano do ciclo
           </span>
-          <div className="inline-flex rounded border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
+          <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F1F5F9] p-0.5">
             {anos.map((ano) => {
               const active = ano === selectedAno;
               return (
                 <button
                   key={ano}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onAnoChange(ano)}
-                  className={`cursor-pointer rounded px-3 py-1.5 text-sm font-medium tabular-nums transition-colors ${
+                  className={`cursor-pointer rounded px-3 py-1.5 text-sm font-semibold tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 ${
                     active
-                      ? "bg-[#1D4E89] text-white"
-                      : "text-[#475569] hover:text-[#0F172A]"
+                      ? "bg-[#1D4E89] text-white shadow-xs"
+                      : "text-[#334155] hover:bg-white hover:text-[#0F172A]"
                   }`}
                 >
                   {ano}
@@ -61,18 +68,19 @@ export function FilterBar({
           <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
             Etapa de ensino
           </span>
-          <div className="inline-flex rounded border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
+          <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F1F5F9] p-0.5">
             {etapas.map((etapa) => {
               const active = etapa === selectedEtapa;
               return (
                 <button
                   key={etapa}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onEtapaChange(etapa)}
-                  className={`cursor-pointer rounded px-3 py-1.5 text-sm font-medium transition-colors ${
+                  className={`cursor-pointer rounded px-3 py-1.5 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 ${
                     active
-                      ? "bg-[#1D4E89] text-white"
-                      : "text-[#475569] hover:text-[#0F172A]"
+                      ? "bg-[#1D4E89] text-white shadow-xs"
+                      : "text-[#334155] hover:bg-white hover:text-[#0F172A]"
                   }`}
                 >
                   {etapa}
@@ -82,7 +90,7 @@ export function FilterBar({
           </div>
         </div>
 
-        <div className="min-w-[210px] flex-1 sm:flex-none">
+        <div className="min-w-[185px] flex-1 sm:flex-none">
           <label
             htmlFor="filtro-regiao"
             className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#475569]"
@@ -93,7 +101,7 @@ export function FilterBar({
             id="filtro-regiao"
             value={selectedRegiao}
             onChange={(e) => onRegiaoChange(e.target.value)}
-            className="w-full rounded border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 text-sm text-[#0F172A] focus:border-[#1D4E89] focus:outline-none"
+            className="w-full cursor-pointer rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-sm text-[#0F172A] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors hover:border-[#94A3B8] focus:border-[#1D4E89] focus:outline-none focus:ring-2 focus:ring-[#1D4E89]/20"
           >
             <option value="Todas">Todas as mesorregiões</option>
             {regioes.map((regiao) => (
@@ -104,7 +112,28 @@ export function FilterBar({
           </select>
         </div>
 
-        <div className="min-w-[220px] flex-1">
+        <div className="min-w-[175px] flex-1 sm:flex-none">
+          <label
+            htmlFor="filtro-porte"
+            className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#475569]"
+          >
+            Porte populacional
+          </label>
+          <select
+            id="filtro-porte"
+            value={selectedPorte}
+            onChange={(e) => onPorteChange(e.target.value as PopulationBand)}
+            className="w-full cursor-pointer rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-sm text-[#0F172A] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors hover:border-[#94A3B8] focus:border-[#1D4E89] focus:outline-none focus:ring-2 focus:ring-[#1D4E89]/20"
+          >
+            {POPULATION_BANDS.map((band) => (
+              <option key={band.id} value={band.id}>
+                {band.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="min-w-[190px] flex-1">
           <label
             htmlFor="busca-municipio"
             className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[#475569]"
@@ -118,16 +147,16 @@ export function FilterBar({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Ex.: Bonito, Ipojuca, Petrolina..."
-              className="w-full rounded border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 pr-8 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1D4E89] focus:outline-none"
+              className="w-full rounded border border-[#CBD5E1] bg-white px-3 py-1.5 pr-8 text-sm text-[#0F172A] shadow-[0_1px_1px_rgba(15,23,42,0.04)] placeholder:text-[#94A3B8] transition-colors hover:border-[#94A3B8] focus:border-[#1D4E89] focus:outline-none focus:ring-2 focus:ring-[#1D4E89]/20"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => onSearchChange("")}
                 aria-label="Limpar busca"
-                className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer px-1 text-xs font-semibold text-[#64748B] hover:text-[#0F172A]"
+                className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded px-1.5 py-0.5 text-xs font-bold text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
               >
-                x
+                ×
               </button>
             )}
           </div>
@@ -137,7 +166,7 @@ export function FilterBar({
           <button
             type="button"
             onClick={onResetFilters}
-            className="cursor-pointer rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A]"
+            className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-all hover:border-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#0F172A] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40"
           >
             Limpar filtros
           </button>

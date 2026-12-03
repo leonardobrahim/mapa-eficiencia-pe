@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import {
   CartesianGrid,
   Cell,
@@ -16,6 +17,11 @@ import {
   QUADRANT_COLORS,
   QUADRANT_ORDER,
   Quadrante,
+  computePearson,
+  computeSpearman,
+  describeCorrelation,
+  explainCorrelationPlain,
+  formatCorrelation,
   formatCurrency,
   formatIdeb,
   formatInteger,
@@ -26,6 +32,7 @@ interface EfficiencyScatterProps {
   records: MunicipioRecord[];
   highlightedIds: Set<string>;
   hasHighlight: boolean;
+  searchQuery: string;
   selectedTrajectory: MunicipioRecord[];
   benchmark: BenchmarkRecord | undefined;
   selectedAno: number;
@@ -34,6 +41,7 @@ interface EfficiencyScatterProps {
   onQuadranteChange: (q: Quadrante | "Todos") => void;
   onSelectMunicipio: (codIbge: string) => void;
   onOpenProfile: (codIbge: string) => void;
+  onClearHighlight: () => void;
 }
 
 interface CustomTooltipProps {
@@ -171,6 +179,7 @@ export function EfficiencyScatter({
   records,
   highlightedIds,
   hasHighlight,
+  searchQuery,
   selectedTrajectory,
   benchmark,
   selectedAno,
@@ -179,6 +188,7 @@ export function EfficiencyScatter({
   onQuadranteChange,
   onSelectMunicipio,
   onOpenProfile,
+  onClearHighlight,
 }: EfficiencyScatterProps) {
   const showTrajectory = selectedTrajectory.length >= 2;
   const regularPoints = hasHighlight
@@ -214,6 +224,22 @@ export function EfficiencyScatter({
     ? records.filter((r) => highlightedIds.has(r.cod_ibge))
     : [];
 
+  const [showStatsHelp, setShowStatsHelp] = useState(false);
+
+  const stats = useMemo(() => {
+    const gastos = records.map((r) => r.gasto_per_capita);
+    const notas = records.map((r) => r.nota_ideb);
+    const pearson = computePearson(gastos, notas);
+    const spearman = computeSpearman(gastos, notas);
+    return {
+      n: records.length,
+      pearson,
+      spearman,
+      label: describeCorrelation(spearman ?? pearson),
+      plainText: explainCorrelationPlain(spearman, pearson, records.length),
+    };
+  }, [records]);
+
   return (
     <section className="rounded border border-[#E2E8F0] bg-[#FFFFFF] p-5">
       <div className="flex flex-col gap-3 border-b border-[#E2E8F0] pb-4 lg:flex-row lg:items-end lg:justify-between">
@@ -234,11 +260,12 @@ export function EfficiencyScatter({
               <button
                 key={q}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onQuadranteChange(active ? "Todos" : q)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-semibold transition-all active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 ${
                   active
-                    ? "border-[#0F172A] bg-[#0F172A] text-white"
-                    : "border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1]"
+                    ? "border-[#0F172A] bg-[#0F172A] text-white shadow-xs"
+                    : "border-[#CBD5E1] bg-white text-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-[#1D4E89] hover:bg-[#F8FAFC] hover:text-[#1D4E89]"
                 }`}
               >
                 <span
@@ -252,29 +279,112 @@ export function EfficiencyScatter({
         </div>
       </div>
 
-      {hasHighlight && bannerPoints.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#334155]">
-          <span className="font-semibold text-[#0F172A]">
-            {showTrajectory
-              ? `Trajetória ${selectedTrajectory[0].ano} a ${selectedTrajectory[selectedTrajectory.length - 1].ano}:`
-              : `Destaque no gráfico (${bannerPoints.length}):`}
-          </span>
-          {bannerPoints.slice(0, 6).map((item) => (
-            <button
-              key={item.cod_ibge}
-              type="button"
-              onClick={() => onOpenProfile(item.cod_ibge)}
-              className="cursor-pointer rounded border border-[#CBD5E1] bg-[#FFFFFF] px-2 py-0.5 tabular-nums text-[#0F172A] hover:border-[#1D4E89] hover:text-[#1D4E89]"
-            >
-              {item.nome_municipio}: {formatCurrency(item.gasto_per_capita)} |
-              IDEB {formatIdeb(item.nota_ideb)} (ver ficha)
-            </button>
-          ))}
-          {bannerPoints.length > 6 && (
-            <span className="text-[#64748B]">
-              +{bannerPoints.length - 6} municípios
+      <div className="mt-3 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#475569]">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0F172A]">
+              {stats.label}
             </span>
-          )}
+            <p className="text-[#334155]">{stats.plainText}</p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-3 tabular-nums text-[11px] text-[#64748B]">
+            <span>
+              Spearman{" "}
+              <strong className="text-[#1D4E89]">
+                {formatCorrelation(stats.spearman)}
+              </strong>{" "}
+              · Pearson{" "}
+              <strong className="text-[#334155]">
+                {formatCorrelation(stats.pearson)}
+              </strong>
+            </span>
+            <button
+              type="button"
+              aria-expanded={showStatsHelp}
+              onClick={() => setShowStatsHelp((prev) => !prev)}
+              className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D4E89] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-all hover:border-[#1D4E89] hover:bg-[#F1F5F9] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40"
+            >
+              {showStatsHelp ? "Ocultar explicação" : "Como ler?"}
+            </button>
+          </div>
+        </div>
+
+        {showStatsHelp && (
+          <div className="mt-2.5 space-y-1 border-t border-[#E2E8F0] pt-2.5 text-[11px] leading-relaxed text-[#475569]">
+            <p>
+              <strong>Escala de -1 a +1:</strong> valores próximos de{" "}
+              <strong>0</strong> indicam que gastar mais não está ligado a notas
+              maiores; quanto mais perto de <strong>+1</strong>, mais o aumento
+              de gasto acompanha notas altas; quanto mais perto de{" "}
+              <strong>-1</strong>, mais gastos elevados coincidem com notas
+              baixas.
+            </p>
+            <p>
+              <strong>Por que existem dois números?</strong> O{" "}
+              <strong>Spearman</strong> compara a ordem (ranking) das cidades e
+              é menos distorcido por casos extremos de gasto, por isso guia o
+              resumo acima. Já o <strong>Pearson</strong> mede a relação direta
+              em reais e pode puxar para cima ou para baixo quando uma única
+              cidade gasta muito acima das demais (como Ipojuca).
+            </p>
+          </div>
+        )}
+      </div>
+
+      {hasHighlight && bannerPoints.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#334155]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-[#0F172A]">
+              {showTrajectory
+                ? `Trajetória ${selectedTrajectory[0].ano} a ${selectedTrajectory[selectedTrajectory.length - 1].ano}:`
+                : `Destaque no gráfico (${bannerPoints.length}):`}
+            </span>
+            {bannerPoints.slice(0, 6).map((item) => (
+              <button
+                key={item.cod_ibge}
+                type="button"
+                onClick={() => onOpenProfile(item.cod_ibge)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 tabular-nums text-[#0F172A] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-all hover:border-[#1D4E89] hover:bg-[#F8FAFC] active:translate-y-px"
+              >
+                <span className="font-semibold">{item.nome_municipio}:</span>
+                <span>
+                  {formatCurrency(item.gasto_per_capita)} | IDEB{" "}
+                  {formatIdeb(item.nota_ideb)}
+                </span>
+                <span className="font-semibold text-[#1D4E89]">Abrir ficha ›</span>
+              </button>
+            ))}
+            {bannerPoints.length > 6 && (
+              <span className="text-[#64748B]">
+                +{bannerPoints.length - 6} municípios
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onClearHighlight}
+            className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#475569] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors hover:border-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+          >
+            Limpar destaque
+          </button>
+        </div>
+      )}
+
+      {searchQuery.trim() !== "" && bannerPoints.length === 0 && (
+        <div className="mt-3 flex items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#475569]">
+          <span>
+            Nenhum município encontrado para <strong>"{searchQuery.trim()}"</strong>{" "}
+            com os filtros ativos.
+          </span>
+          <button
+            type="button"
+            onClick={onClearHighlight}
+            className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D4E89] hover:border-[#1D4E89]"
+          >
+            Limpar busca
+          </button>
         </div>
       )}
 

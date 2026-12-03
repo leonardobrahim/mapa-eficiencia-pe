@@ -152,9 +152,9 @@ export function MunicipalityProfile({
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A]"
+            className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-all hover:border-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#0F172A] active:translate-y-px"
           >
-            Fechar
+            Fechar (Esc)
           </button>
         </div>
 
@@ -163,18 +163,19 @@ export function MunicipalityProfile({
             <span className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
               Etapa analisada
             </span>
-            <div className="inline-flex rounded border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
+            <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F1F5F9] p-0.5">
               {["Anos Iniciais", "Anos Finais"].map((etapa) => {
                 const active = etapa === etapaDrawer;
                 return (
                   <button
                     key={etapa}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setEtapaDrawer(etapa)}
-                    className={`cursor-pointer rounded px-3 py-1 text-xs font-semibold transition-colors ${
+                    className={`cursor-pointer rounded px-3 py-1 text-xs font-semibold transition-all ${
                       active
-                        ? "bg-[#1D4E89] text-white"
-                        : "text-[#475569] hover:text-[#0F172A]"
+                        ? "bg-[#1D4E89] text-white shadow-xs"
+                        : "text-[#334155] hover:bg-white hover:text-[#0F172A]"
                     }`}
                   >
                     {etapa}

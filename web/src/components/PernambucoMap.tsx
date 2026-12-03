@@ -166,51 +166,61 @@ export function PernambucoMap({
           </h2>
           <p className="mt-1 text-sm text-[#475569]">
             {selectedEtapa} (Rede Municipal). Passe o mouse para inspecionar ou
-            clique em um município para destacar.
+            clique em um município para abrir a ficha histórica.
           </p>
         </div>
 
-        <div className="inline-flex self-start rounded border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 lg:self-auto">
-          {(
-            [
-              { id: "quadrante", label: "Quadrantes" },
-              { id: "ideb", label: "Nota IDEB" },
-              { id: "gasto", label: "Gasto / hab." },
-            ] as const
-          ).map((mode) => {
-            const active = colorMode === mode.id;
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => setColorMode(mode.id)}
-                className={`cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? "bg-[#1D4E89] text-white"
-                    : "text-[#475569] hover:text-[#0F172A]"
-                }`}
-              >
-                {mode.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-col gap-1 self-start lg:items-end lg:self-auto">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+            Colorir mapa por
+          </span>
+          <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F1F5F9] p-0.5">
+            {(
+              [
+                { id: "quadrante", label: "Quadrantes" },
+                { id: "ideb", label: "Nota IDEB" },
+                { id: "gasto", label: "Gasto / hab." },
+              ] as const
+            ).map((mode) => {
+              const active = colorMode === mode.id;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setColorMode(mode.id)}
+                  className={`cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 ${
+                    active
+                      ? "bg-[#1D4E89] text-white shadow-xs"
+                      : "text-[#334155] hover:bg-white hover:text-[#0F172A]"
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         {colorMode === "quadrante" ? (
           <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+              Filtrar quadrante:
+            </span>
             {QUADRANT_ORDER.map((q) => {
               const active = selectedQuadrante === q;
               return (
                 <button
                   key={q}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onQuadranteChange(active ? "Todos" : q)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-semibold transition-all active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 ${
                     active
-                      ? "border-[#0F172A] bg-[#0F172A] text-white"
-                      : "border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1]"
+                      ? "border-[#0F172A] bg-[#0F172A] text-white shadow-xs"
+                      : "border-[#CBD5E1] bg-white text-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-[#1D4E89] hover:bg-[#F8FAFC] hover:text-[#1D4E89]"
                   }`}
                 >
                   <span
@@ -221,7 +231,7 @@ export function PernambucoMap({
                 </button>
               );
             })}
-            <span className="inline-flex items-center gap-1.5 px-1 text-xs text-[#64748B]">
+            <span className="ml-1 inline-flex items-center gap-1.5 border-l border-[#E2E8F0] pl-2.5 text-xs text-[#64748B]">
               <span className="inline-block h-2.5 w-2.5 rounded-sm border border-[#CBD5E1] bg-[#E9EEF4]" />
               Sem dado / fora do filtro
             </span>
@@ -461,7 +471,7 @@ export function PernambucoMap({
                 </div>
                 {!hoveredInSlice && (
                   <p className="mt-1.5 text-[11px] text-[#64748B]">
-                    Fora do filtro atual de região ou quadrante.
+                    Fora do filtro atual de região, porte ou quadrante.
                   </p>
                 )}
               </>
