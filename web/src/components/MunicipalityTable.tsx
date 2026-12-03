@@ -185,13 +185,13 @@ export function MunicipalityTable({
   }, [allSliceRecords]);
 
   return (
-    <section className="rounded border border-[#E2E8F0] bg-[#FFFFFF] p-5">
-      <div className="flex flex-col gap-3 border-b border-[#E2E8F0] pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="flex flex-col gap-3 border-b border-[#F1F5F9] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-lg font-bold tracking-tight text-[#0F172A]">
+          <h2 className="text-base font-semibold text-[#0F172A]">
             Tabela Comparativa dos Municípios
           </h2>
-          <p className="mt-0.5 text-xs text-[#475569]">
+          <p className="mt-0.5 text-xs text-[#64748B]">
             Exibindo {formatInteger(sortedRecords.length)}{" "}
             {sortedRecords.length === 1 ? "município" : "municípios"}. Clique nos
             cabeçalhos para ordenar ou em uma linha para abrir a ficha histórica.
@@ -202,16 +202,14 @@ export function MunicipalityTable({
           type="button"
           onClick={handleExportCsv}
           disabled={sortedRecords.length === 0}
-          className="cursor-pointer rounded border border-[#1D4E89] bg-[#1D4E89] px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.08)] transition-all hover:bg-[#163C6B] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 disabled:cursor-not-allowed disabled:opacity-40"
+          className="cursor-pointer rounded-full bg-[#1D4E89] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#163C6B] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/30 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Exportar CSV ({sortedRecords.length})
         </button>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
-          Filtrar:
-        </span>
+        <span className="text-xs font-medium text-[#64748B]">Filtrar:</span>
         {(["Todos", ...QUADRANT_ORDER] as const).map((q) => {
           const active = selectedQuadrante === q;
           return (
@@ -220,10 +218,10 @@ export function MunicipalityTable({
               type="button"
               aria-pressed={active}
               onClick={() => onQuadranteChange(q)}
-              className={`cursor-pointer rounded border px-2.5 py-1 text-xs font-semibold tabular-nums transition-all active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 ${
+              className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold tabular-nums transition-all active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/30 ${
                 active
                   ? "border-[#1D4E89] bg-[#1D4E89] text-white shadow-xs"
-                  : "border-[#CBD5E1] bg-white text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-[#1D4E89] hover:bg-[#F8FAFC] hover:text-[#1D4E89]"
+                  : "border-[#E2E8F0] bg-white text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
               }`}
             >
               {q} ({quadrantCounts[q] ?? 0})
@@ -351,13 +349,13 @@ export function MunicipalityTable({
                     </td>
                     <td className="px-3 py-2.5">
                       <span
-                        className={`inline-block rounded border px-2 py-0.5 text-xs font-medium ${QUADRANT_BADGE_CLASSES[item.quadrante]}`}
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${QUADRANT_BADGE_CLASSES[item.quadrante]}`}
                       >
                         {item.quadrante}
                       </span>
                     </td>
                     <td className="px-3 py-2.5 text-right">
-                      <span className="inline-block rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#475569] transition-colors group-hover:border-[#1D4E89] group-hover:text-[#1D4E89]">
+                      <span className="inline-block rounded-full border border-[#E2E8F0] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#475569] transition-colors group-hover:border-[#1D4E89] group-hover:text-[#1D4E89]">
                         Abrir ›
                       </span>
                     </td>
@@ -387,7 +385,7 @@ export function MunicipalityTable({
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-semibold text-[#334155] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors hover:border-[#1D4E89] hover:text-[#1D4E89] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="cursor-pointer rounded-full border border-[#E2E8F0] bg-white px-3 py-1 font-semibold text-[#334155] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors hover:border-[#1D4E89] hover:text-[#1D4E89] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Anterior
                 </button>
@@ -398,7 +396,7 @@ export function MunicipalityTable({
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-semibold text-[#334155] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors hover:border-[#1D4E89] hover:text-[#1D4E89] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="cursor-pointer rounded-full border border-[#E2E8F0] bg-white px-3 py-1 font-semibold text-[#334155] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors hover:border-[#1D4E89] hover:text-[#1D4E89] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Próxima
                 </button>
@@ -408,7 +406,7 @@ export function MunicipalityTable({
             <button
               type="button"
               onClick={() => setShowAllRows((prev) => !prev)}
-              className="cursor-pointer rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1 font-semibold text-[#334155] transition-colors hover:border-[#94A3B8] hover:bg-white hover:text-[#0F172A]"
+              className="cursor-pointer rounded-full border border-[#E2E8F0] bg-[#F7F8FA] px-3 py-1 font-semibold text-[#334155] transition-colors hover:border-[#CBD5E1] hover:bg-white hover:text-[#0F172A]"
             >
               {showAllRows ? "Paginar (20)" : "Ver todos"}
             </button>

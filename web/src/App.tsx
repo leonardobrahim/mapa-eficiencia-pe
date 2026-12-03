@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import rawDashboardData from "./data/dashboard_data.json";
 import { EfficiencyScatter } from "./components/EfficiencyScatter";
+import { ExecutiveHighlights } from "./components/ExecutiveHighlights";
 import { FilterBar } from "./components/FilterBar";
 import { KpiCards } from "./components/KpiCards";
 import { MunicipalityProfile } from "./components/MunicipalityProfile";
@@ -151,38 +152,98 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
-      <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#1D4E89]">
-            Raio-X do Gasto Público em Pernambuco
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
-            Mapa da Eficiência PE
-          </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#475569]">
-            Cruzamento entre despesas municipais liquidadas na Função 12
-            (Educação) e notas do IDEB na rede municipal entre 2019 e 2025.
-            Fontes: INEP, SICONFI / Tesouro Nacional e IBGE / SIDRA.
-          </p>
+    <div className="min-h-screen bg-[#F7F8FA] text-[#0F172A]">
+      <header className="border-b border-[#F1F5F9] bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+          <div className="flex flex-wrap items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1D4E89] shadow-xs">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+              >
+                <line
+                  x1="12"
+                  y1="3"
+                  x2="12"
+                  y2="21"
+                  stroke="#93C5FD"
+                  strokeWidth="1.2"
+                  strokeDasharray="2 2"
+                />
+                <line
+                  x1="3"
+                  y1="12"
+                  x2="21"
+                  y2="12"
+                  stroke="#93C5FD"
+                  strokeWidth="1.2"
+                  strokeDasharray="2 2"
+                />
+                <circle cx="7.5" cy="7.5" r="2.4" fill="#6EE7B7" />
+                <circle cx="16.5" cy="7.5" r="2.4" fill="#FFFFFF" />
+                <circle cx="16.5" cy="16.5" r="2.4" fill="#FCA5A5" />
+                <circle cx="7.5" cy="16.5" r="2" fill="#CBD5E1" />
+              </svg>
+            </div>
+
+            <div>
+              <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">
+                Mapa da Eficiência PE
+              </h1>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1D4E89]">
+                Dados oficiais · 2019 a 2025
+              </p>
+            </div>
+
+            <div className="hidden h-8 w-px bg-[#E5E7EB] sm:block" />
+
+            <div className="hidden sm:block">
+              <p className="text-sm font-semibold text-[#0F172A]">
+                Gastos Municipais em Educação e IDEB
+              </p>
+              <p className="text-xs text-[#64748B]">
+                Rede municipal de Pernambuco · INEP, SICONFI e IBGE
+              </p>
+            </div>
+          </div>
+
+          <div className="inline-flex self-start rounded-full border border-[#E2E8F0] bg-[#F1F5F9] p-1 lg:self-auto">
+            {ETAPAS_ORDENADAS.map((etapa) => {
+              const active = etapa === selectedEtapa;
+              return (
+                <button
+                  key={etapa}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setSelectedEtapa(etapa);
+                    setSelectedCodIbge(null);
+                  }}
+                  className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/30 ${
+                    active
+                      ? "bg-white text-[#0F172A] shadow-xs"
+                      : "text-[#64748B] hover:text-[#0F172A]"
+                  }`}
+                >
+                  {etapa}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </header>
 
       <FilterBar
         anos={dashboardData.metadata.anos}
-        etapas={ETAPAS_ORDENADAS}
         regioes={dashboardData.metadata.regioes}
         selectedAno={selectedAno}
-        selectedEtapa={selectedEtapa}
         selectedRegiao={selectedRegiao}
         selectedPorte={selectedPorte}
         searchQuery={searchQuery}
         onAnoChange={(ano) => {
           setSelectedAno(ano);
-          setSelectedCodIbge(null);
-        }}
-        onEtapaChange={(etapa) => {
-          setSelectedEtapa(etapa);
           setSelectedCodIbge(null);
         }}
         onRegiaoChange={(regiao) => {
@@ -201,7 +262,7 @@ export default function App() {
         hasActiveFilters={hasActiveFilters}
       />
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
         <KpiCards
           records={sliceByContext}
           benchmark={benchmark}
@@ -220,6 +281,22 @@ export default function App() {
           selectedEtapa={selectedEtapa}
           selectedQuadrante={selectedQuadrante}
           onQuadranteChange={setSelectedQuadrante}
+          onSelectMunicipio={handleSelectMunicipio}
+        />
+
+        <ExecutiveHighlights
+          records={sliceByContext}
+          allMunicipios={dashboardData.municipios}
+          anos={dashboardData.metadata.anos}
+          selectedAno={selectedAno}
+          selectedEtapa={selectedEtapa}
+          selectedRegiao={selectedRegiao}
+          selectedPorte={selectedPorte}
+          benchmark={benchmark}
+          onAnoChange={(ano) => {
+            setSelectedAno(ano);
+            setSelectedCodIbge(null);
+          }}
           onSelectMunicipio={handleSelectMunicipio}
         />
 
@@ -278,20 +355,20 @@ export default function App() {
         onClose={() => setIsProfileOpen(false)}
       />
 
-      <footer className="mt-10 border-t border-[#E2E8F0] bg-[#FFFFFF]">
-        <div className="mx-auto max-w-7xl px-4 py-6 text-xs leading-relaxed text-[#475569] sm:px-6 lg:px-8">
+      <footer className="mt-10 border-t border-[#E5E7EB] bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-6 text-xs leading-relaxed text-[#64748B] sm:px-6 lg:px-8">
           <p className="font-semibold text-[#0F172A]">
             Notas Metodológicas e Fontes Oficiais
           </p>
           <p className="mt-1.5">
-            <strong>Fontes:</strong> IDEB por município, Rede Municipal (INEP,
+            <strong className="text-[#334155]">Fontes:</strong> IDEB por município, Rede Municipal (INEP,
             divulgação 2025); Declaração de Contas Anuais (DCA-Anexo I-E, Função
             12 Educação, despesa liquidada, SICONFI / Tesouro Nacional);
             Estimativas populacionais 2019, 2021 e 2025 (IBGE/SIDRA tabela 6579)
             e Censo Demográfico 2022 (IBGE/SIDRA tabela 4714).
           </p>
           <p className="mt-1.5">
-            <strong>Ressalvas da base pública:</strong> (1) recorte restrito à
+            <strong className="text-[#334155]">Ressalvas da base pública:</strong> (1) recorte restrito à
             rede municipal para coerência com o orçamento das prefeituras; (2)
             como o IBGE não publicou estimativa populacional municipal em 2023,
             adotou-se o Censo 2022 como denominador do gasto per capita nesse

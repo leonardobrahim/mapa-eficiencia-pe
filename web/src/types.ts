@@ -100,10 +100,10 @@ export const QUADRANT_COLORS: Record<Quadrante, string> = {
 };
 
 export const QUADRANT_BADGE_CLASSES: Record<Quadrante, string> = {
-  "Alta Eficiência": "border-[#2E7D5B]/30 bg-[#2E7D5B]/10 text-[#1F5A41]",
-  "Alto Investimento / Alto Retorno": "border-[#1D4E89]/30 bg-[#1D4E89]/10 text-[#163C6B]",
-  "Alerta de Ineficiência": "border-[#B84A39]/30 bg-[#B84A39]/10 text-[#8F3527]",
-  "Baixo Investimento / Baixo Retorno": "border-[#64748B]/30 bg-[#64748B]/10 text-[#334155]",
+  "Alta Eficiência": "bg-[#EBF7F1] text-[#1E6648]",
+  "Alto Investimento / Alto Retorno": "bg-[#EBF3FB] text-[#1D4E89]",
+  "Alerta de Ineficiência": "bg-[#FCEEEE] text-[#A83B2B]",
+  "Baixo Investimento / Baixo Retorno": "bg-[#F1F5F9] text-[#475569]",
 };
 
 export const QUADRANT_ORDER: Quadrante[] = [

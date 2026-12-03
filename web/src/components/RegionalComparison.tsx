@@ -47,7 +47,7 @@ function RegionTooltip({ active, payload }: RegionTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const r = payload[0].payload;
   return (
-    <div className="rounded border border-[#CBD5E1] bg-[#FFFFFF] p-3 text-xs shadow-sm">
+    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-xs shadow-md">
       <p className="font-semibold text-[#0F172A]">{r.regiao}</p>
       <div className="mt-1.5 space-y-1 tabular-nums">
         <p className="text-[#475569]">
@@ -119,13 +119,13 @@ export function RegionalComparison({
   const activeList = evolutionTab === "avancos" ? maioresAvancos : maioresRecuos;
 
   return (
-    <section className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
-      <div className="flex flex-col rounded border border-[#E2E8F0] bg-[#FFFFFF] p-5 lg:col-span-7">
-        <div className="border-b border-[#E2E8F0] pb-3">
-          <h2 className="text-base font-bold text-[#0F172A]">
+    <section className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+      <div className="flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:col-span-7">
+        <div className="border-b border-[#F1F5F9] pb-3">
+          <h2 className="text-base font-semibold text-[#0F172A]">
             Comparativo entre as 5 Mesorregiões ({selectedAno})
           </h2>
-          <p className="mt-0.5 text-xs text-[#475569]">
+          <p className="mt-0.5 text-xs text-[#64748B]">
             {selectedEtapa}. Clique em uma barra para filtrar a mesorregião.
           </p>
         </div>
@@ -258,27 +258,27 @@ export function RegionalComparison({
         </div>
       </div>
 
-      <div className="flex flex-col rounded border border-[#E2E8F0] bg-[#FFFFFF] p-5 lg:col-span-5">
-        <div className="border-b border-[#E2E8F0] pb-3">
-          <h2 className="text-base font-bold text-[#0F172A]">
+      <div className="flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:col-span-5">
+        <div className="border-b border-[#F1F5F9] pb-3">
+          <h2 className="text-base font-semibold text-[#0F172A]">
             Evolução {anoInicial} a {anoFinal} ({selectedEtapa})
           </h2>
-          <p className="mt-0.5 text-xs text-[#475569]">
+          <p className="mt-0.5 text-xs text-[#64748B]">
             {evolutionFilterLabel
               ? `Recorte filtrado: ${evolutionFilterLabel}.`
               : "Destaques extremos no estado. Clique em um município para abrir a ficha histórica."}
           </p>
         </div>
 
-        <div className="mt-3 inline-flex w-full rounded border border-[#CBD5E1] bg-[#F1F5F9] p-0.5">
+        <div className="mt-3 inline-flex w-full rounded-full border border-[#E2E8F0] bg-[#F1F5F9] p-0.5">
           <button
             type="button"
             aria-pressed={evolutionTab === "avancos"}
             onClick={() => setEvolutionTab("avancos")}
-            className={`flex-1 cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E7D5B]/40 ${
+            className={`flex-1 cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E7D5B]/30 ${
               evolutionTab === "avancos"
-                ? "bg-[#2E7D5B] text-white shadow-xs"
-                : "text-[#334155] hover:bg-white hover:text-[#0F172A]"
+                ? "bg-white text-[#1E6648] shadow-xs"
+                : "text-[#64748B] hover:text-[#0F172A]"
             }`}
           >
             Maiores avanços ({maioresAvancos.length})
@@ -287,10 +287,10 @@ export function RegionalComparison({
             type="button"
             aria-pressed={evolutionTab === "recuos"}
             onClick={() => setEvolutionTab("recuos")}
-            className={`flex-1 cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B84A39]/40 ${
+            className={`flex-1 cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B84A39]/30 ${
               evolutionTab === "recuos"
-                ? "bg-[#B84A39] text-white shadow-xs"
-                : "text-[#334155] hover:bg-white hover:text-[#0F172A]"
+                ? "bg-white text-[#A83B2B] shadow-xs"
+                : "text-[#64748B] hover:text-[#0F172A]"
             }`}
           >
             Maiores recuos ({maioresRecuos.length})

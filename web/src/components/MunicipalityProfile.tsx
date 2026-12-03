@@ -152,7 +152,7 @@ export function MunicipalityProfile({
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-all hover:border-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#0F172A] active:translate-y-px"
+            className="cursor-pointer rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0F172A] active:translate-y-px"
           >
             Fechar (Esc)
           </button>
@@ -163,7 +163,7 @@ export function MunicipalityProfile({
             <span className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
               Etapa analisada
             </span>
-            <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F1F5F9] p-0.5">
+            <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F1F5F9] p-0.5">
               {["Anos Iniciais", "Anos Finais"].map((etapa) => {
                 const active = etapa === etapaDrawer;
                 return (
@@ -172,10 +172,10 @@ export function MunicipalityProfile({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setEtapaDrawer(etapa)}
-                    className={`cursor-pointer rounded px-3 py-1 text-xs font-semibold transition-all ${
+                    className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-all ${
                       active
-                        ? "bg-[#1D4E89] text-white shadow-xs"
-                        : "text-[#334155] hover:bg-white hover:text-[#0F172A]"
+                        ? "bg-white text-[#0F172A] shadow-xs"
+                        : "text-[#64748B] hover:text-[#0F172A]"
                     }`}
                   >
                     {etapa}
@@ -193,7 +193,7 @@ export function MunicipalityProfile({
           ) : (
             <>
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                <div className="rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-3.5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
                     IDEB ({activeRecord.ano})
                   </p>
@@ -206,7 +206,7 @@ export function MunicipalityProfile({
                   </p>
                 </div>
 
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                <div className="rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-3.5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
                     Gasto / hab. ({activeRecord.ano})
                   </p>
@@ -219,7 +219,7 @@ export function MunicipalityProfile({
                   </p>
                 </div>
 
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                <div className="rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-3.5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
                     População e Despesa ({activeRecord.ano})
                   </p>
@@ -231,7 +231,7 @@ export function MunicipalityProfile({
                   </p>
                 </div>
 
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                <div className="rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-3.5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
                     {hasSpan
                       ? `Trajetória (${firstCycle.ano} a ${lastCycle.ano})`
@@ -260,9 +260,9 @@ export function MunicipalityProfile({
                 </div>
               </div>
 
-              <div className="rounded border border-[#E2E8F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
+                  <h3 className="text-xs font-semibold text-[#0F172A]">
                     Evolução da Nota IDEB (2019 a 2025)
                   </h3>
                   <div className="flex items-center gap-3 text-[11px] text-[#475569]">
@@ -331,9 +331,9 @@ export function MunicipalityProfile({
                 </div>
               </div>
 
-              <div className="rounded border border-[#E2E8F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
+                  <h3 className="text-xs font-semibold text-[#0F172A]">
                     Evolução do Gasto per Capita (2019 a 2025)
                   </h3>
                   <div className="flex items-center gap-3 text-[11px] text-[#475569]">
@@ -406,7 +406,7 @@ export function MunicipalityProfile({
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
                   Histórico por Ciclo
                 </h3>
-                <div className="mt-2 overflow-hidden rounded border border-[#E2E8F0]">
+                <div className="mt-2 overflow-hidden rounded-xl border border-[#E5E7EB]">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold uppercase tracking-wider text-[#475569]">
@@ -435,7 +435,7 @@ export function MunicipalityProfile({
                             </td>
                             <td className="px-3 py-2">
                               <span
-                                className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-medium ${QUADRANT_BADGE_CLASSES[item.quadrante]}`}
+                                className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${QUADRANT_BADGE_CLASSES[item.quadrante]}`}
                               >
                                 {item.quadrante}
                               </span>

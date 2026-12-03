@@ -158,55 +158,50 @@ export function PernambucoMap({
   const hoveredInSlice = hoverState ? activeByCode.has(hoverState.codIbge) : false;
 
   return (
-    <section className="rounded border border-[#E2E8F0] bg-[#FFFFFF] p-5">
-      <div className="flex flex-col gap-3 border-b border-[#E2E8F0] pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="flex flex-col gap-3 border-b border-[#F1F5F9] pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h2 className="text-lg font-bold tracking-tight text-[#0F172A]">
+          <h2 className="text-base font-semibold text-[#0F172A]">
             Mapa Territorial de Pernambuco ({selectedAno})
           </h2>
-          <p className="mt-1 text-sm text-[#475569]">
+          <p className="mt-0.5 text-xs text-[#64748B]">
             {selectedEtapa} (Rede Municipal). Passe o mouse para inspecionar ou
             clique em um município para abrir a ficha histórica.
           </p>
         </div>
 
-        <div className="flex flex-col gap-1 self-start lg:items-end lg:self-auto">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
-            Colorir mapa por
-          </span>
-          <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F1F5F9] p-0.5">
-            {(
-              [
-                { id: "quadrante", label: "Quadrantes" },
-                { id: "ideb", label: "Nota IDEB" },
-                { id: "gasto", label: "Gasto / hab." },
-              ] as const
-            ).map((mode) => {
-              const active = colorMode === mode.id;
-              return (
-                <button
-                  key={mode.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setColorMode(mode.id)}
-                  className={`cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 ${
-                    active
-                      ? "bg-[#1D4E89] text-white shadow-xs"
-                      : "text-[#334155] hover:bg-white hover:text-[#0F172A]"
-                  }`}
-                >
-                  {mode.label}
-                </button>
-              );
-            })}
-          </div>
+        <div className="inline-flex self-start rounded-full border border-[#E2E8F0] bg-[#F1F5F9] p-0.5 lg:self-auto">
+          {(
+            [
+              { id: "quadrante", label: "Quadrantes" },
+              { id: "ideb", label: "Nota IDEB" },
+              { id: "gasto", label: "Gasto / hab." },
+            ] as const
+          ).map((mode) => {
+            const active = colorMode === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setColorMode(mode.id)}
+                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/30 ${
+                  active
+                    ? "bg-white text-[#0F172A] shadow-xs"
+                    : "text-[#64748B] hover:text-[#0F172A]"
+                }`}
+              >
+                {mode.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         {colorMode === "quadrante" ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+            <span className="text-xs font-medium text-[#64748B]">
               Filtrar quadrante:
             </span>
             {QUADRANT_ORDER.map((q) => {
@@ -217,22 +212,22 @@ export function PernambucoMap({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onQuadranteChange(active ? "Todos" : q)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-semibold transition-all active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/30 ${
                     active
                       ? "border-[#0F172A] bg-[#0F172A] text-white shadow-xs"
-                      : "border-[#CBD5E1] bg-white text-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-[#1D4E89] hover:bg-[#F8FAFC] hover:text-[#1D4E89]"
+                      : "border-[#E2E8F0] bg-white text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
                   }`}
                 >
                   <span
-                    className="inline-block h-2.5 w-2.5 rounded-sm"
+                    className="inline-block h-2 w-2 rounded-full"
                     style={{ backgroundColor: QUADRANT_COLORS[q] }}
                   />
                   {q}
                 </button>
               );
             })}
-            <span className="ml-1 inline-flex items-center gap-1.5 border-l border-[#E2E8F0] pl-2.5 text-xs text-[#64748B]">
-              <span className="inline-block h-2.5 w-2.5 rounded-sm border border-[#CBD5E1] bg-[#E9EEF4]" />
+            <span className="ml-1 inline-flex items-center gap-1.5 border-l border-[#E5E7EB] pl-2.5 text-xs text-[#64748B]">
+              <span className="inline-block h-2 w-2 rounded-full border border-[#CBD5E1] bg-[#E9EEF4]" />
               Sem dado / fora do filtro
             </span>
           </div>
@@ -273,7 +268,7 @@ export function PernambucoMap({
       </div>
 
       <div
-        className="relative mt-4 w-full rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2 sm:p-4"
+        className="relative mt-4 w-full rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-2 sm:p-4"
         onMouseLeave={() => setHoverState(null)}
       >
         <div className="relative w-full">
@@ -402,7 +397,7 @@ export function PernambucoMap({
               return (
                 <div
                   key={`tag-${item.cod_ibge}`}
-                  className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0F172A] shadow-sm"
+                  className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0F172A] shadow-sm"
                   style={{
                     left: `${leftPct}%`,
                     top: `${topPct}%`,
@@ -419,7 +414,7 @@ export function PernambucoMap({
 
         {hoverState && (
           <div
-            className="pointer-events-none absolute z-20 w-60 rounded border border-[#CBD5E1] bg-[#FFFFFF] p-3 text-xs shadow-sm"
+            className="pointer-events-none absolute z-20 w-60 rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-xs shadow-md"
             style={{
               left:
                 hoverState.x > hoverState.containerWidth * 0.62
@@ -464,7 +459,7 @@ export function PernambucoMap({
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2 pt-1">
                   <span
-                    className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${QUADRANT_BADGE_CLASSES[hoveredRecord.quadrante]}`}
+                    className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium ${QUADRANT_BADGE_CLASSES[hoveredRecord.quadrante]}`}
                   >
                     {hoveredRecord.quadrante}
                   </span>

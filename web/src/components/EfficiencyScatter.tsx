@@ -54,7 +54,7 @@ function ScatterTooltip({ active, payload }: CustomTooltipProps) {
   const item = payload[0].payload;
 
   return (
-    <div className="max-w-xs rounded border border-[#CBD5E1] bg-[#FFFFFF] p-3 text-xs shadow-sm">
+    <div className="max-w-xs rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-xs shadow-md">
       <p className="text-sm font-semibold text-[#0F172A]">
         {item.nome_municipio}
       </p>
@@ -89,7 +89,7 @@ function ScatterTooltip({ active, payload }: CustomTooltipProps) {
       </div>
       <div className="mt-2 pt-1">
         <span
-          className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${QUADRANT_BADGE_CLASSES[item.quadrante]}`}
+          className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-medium ${QUADRANT_BADGE_CLASSES[item.quadrante]}`}
         >
           {item.quadrante}
         </span>
@@ -241,13 +241,13 @@ export function EfficiencyScatter({
   }, [records]);
 
   return (
-    <section className="rounded border border-[#E2E8F0] bg-[#FFFFFF] p-5">
-      <div className="flex flex-col gap-3 border-b border-[#E2E8F0] pb-4 lg:flex-row lg:items-end lg:justify-between">
+    <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="flex flex-col gap-3 border-b border-[#F1F5F9] pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h2 className="text-lg font-bold tracking-tight text-[#0F172A]">
+          <h2 className="text-base font-semibold text-[#0F172A]">
             Matriz de Eficiência: Gasto per Capita x Nota do IDEB ({selectedAno})
           </h2>
-          <p className="mt-1 text-sm text-[#475569]">
+          <p className="mt-0.5 text-xs text-[#64748B]">
             {selectedEtapa} (Rede Municipal). Linhas tracejadas marcam a mediana
             estadual de gasto e a média estadual do IDEB.
           </p>
@@ -262,14 +262,14 @@ export function EfficiencyScatter({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onQuadranteChange(active ? "Todos" : q)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-semibold transition-all active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40 ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/30 ${
                   active
                     ? "border-[#0F172A] bg-[#0F172A] text-white shadow-xs"
-                    : "border-[#CBD5E1] bg-white text-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-[#1D4E89] hover:bg-[#F8FAFC] hover:text-[#1D4E89]"
+                    : "border-[#E2E8F0] bg-white text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
                 }`}
               >
                 <span
-                  className="inline-block h-2.5 w-2.5 rounded-full"
+                  className="inline-block h-2 w-2 rounded-full"
                   style={{ backgroundColor: QUADRANT_COLORS[q] }}
                 />
                 {q}
@@ -279,10 +279,10 @@ export function EfficiencyScatter({
         </div>
       </div>
 
-      <div className="mt-3 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#475569]">
+      <div className="mt-3 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] px-4 py-2.5 text-xs text-[#475569]">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0F172A]">
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0F172A] shadow-xs">
               {stats.label}
             </span>
             <p className="text-[#334155]">{stats.plainText}</p>
@@ -303,7 +303,7 @@ export function EfficiencyScatter({
               type="button"
               aria-expanded={showStatsHelp}
               onClick={() => setShowStatsHelp((prev) => !prev)}
-              className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D4E89] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-all hover:border-[#1D4E89] hover:bg-[#F1F5F9] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/40"
+              className="cursor-pointer rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-[11px] font-semibold text-[#1D4E89] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-all hover:border-[#1D4E89] hover:bg-[#F8FAFC] active:translate-y-px"
             >
               {showStatsHelp ? "Ocultar explicação" : "Como ler?"}
             </button>
@@ -333,7 +333,7 @@ export function EfficiencyScatter({
       </div>
 
       {hasHighlight && bannerPoints.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#334155]">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] px-3.5 py-2 text-xs text-[#334155]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-[#0F172A]">
               {showTrajectory
@@ -345,7 +345,7 @@ export function EfficiencyScatter({
                 key={item.cod_ibge}
                 type="button"
                 onClick={() => onOpenProfile(item.cod_ibge)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 tabular-nums text-[#0F172A] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-all hover:border-[#1D4E89] hover:bg-[#F8FAFC] active:translate-y-px"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1 tabular-nums text-[#0F172A] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-all hover:border-[#1D4E89] active:translate-y-px"
               >
                 <span className="font-semibold">{item.nome_municipio}:</span>
                 <span>
@@ -365,7 +365,7 @@ export function EfficiencyScatter({
           <button
             type="button"
             onClick={onClearHighlight}
-            className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#475569] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors hover:border-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+            className="cursor-pointer rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-[11px] font-semibold text-[#475569] shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition-colors hover:border-[#CBD5E1] hover:text-[#0F172A]"
           >
             Limpar destaque
           </button>
@@ -373,7 +373,7 @@ export function EfficiencyScatter({
       )}
 
       {searchQuery.trim() !== "" && bannerPoints.length === 0 && (
-        <div className="mt-3 flex items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#475569]">
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] px-3.5 py-2 text-xs text-[#475569]">
           <span>
             Nenhum município encontrado para <strong>"{searchQuery.trim()}"</strong>{" "}
             com os filtros ativos.
@@ -381,7 +381,7 @@ export function EfficiencyScatter({
           <button
             type="button"
             onClick={onClearHighlight}
-            className="cursor-pointer rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D4E89] hover:border-[#1D4E89]"
+            className="cursor-pointer rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-[11px] font-semibold text-[#1D4E89] hover:border-[#1D4E89]"
           >
             Limpar busca
           </button>
