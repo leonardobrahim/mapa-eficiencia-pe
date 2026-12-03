@@ -78,6 +78,17 @@ export interface BenchmarkRecord {
   pct_atingiu_meta: number | null;
 }
 
+export interface SubfuncaoRecord {
+  fundamental: number;
+  infantil: number;
+  administracao: number;
+  outras: number;
+  fundamental_pct: number;
+  infantil_pct: number;
+  administracao_pct: number;
+  outras_pct: number;
+}
+
 export interface DashboardData {
   metadata: {
     fonte: string;
@@ -85,11 +96,14 @@ export interface DashboardData {
     etapas: string[];
     regioes: string[];
     quadrantes: Quadrante[];
+    ipca_fatores_2025: Record<string, number>;
+    ipca_fonte: string;
   };
   benchmarks: BenchmarkRecord[];
   municipios: MunicipioRecord[];
   regioes: RegiaoRecord[];
   evolucao: EvolucaoRecord[];
+  subfuncoes: Record<string, SubfuncaoRecord>;
 }
 
 export const QUADRANT_COLORS: Record<Quadrante, string> = {

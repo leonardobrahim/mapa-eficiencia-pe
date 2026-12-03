@@ -59,7 +59,13 @@ function readInitialFiltersFromUrl() {
     rawMun && dashboardData.municipios.some((m) => m.cod_ibge === rawMun);
   const mun = munExists ? rawMun : null;
 
-  return { ano, etapa, regiao, porte, quadrante, busca, mun };
+  const ipca = params.get("ipca") === "1";
+
+  return { ano, etapa, regiao, porte, quadrante, busca, mun, ipca };
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 export default function App() {
@@ -71,6 +77,7 @@ export default function App() {
   const [selectedPorte, setSelectedPorte] = useState<PopulationBand>(
     initialState.porte
   );
+  const [deflateIpca, setDeflateIpca] = useState<boolean>(initialState.ipca);
   const [searchQuery, setSearchQuery] = useState<string>(initialState.busca);
   const [selectedQuadrante, setSelectedQuadrante] = useState<Quadrante | "Todos">(
     initialState.quadrante
@@ -89,6 +96,7 @@ export default function App() {
     if (selectedEtapa === "Anos Finais") params.set("etapa", "af");
     if (selectedRegiao !== "Todas") params.set("regiao", selectedRegiao);
     if (selectedPorte !== "Todos") params.set("porte", selectedPorte);
+    if (deflateIpca) params.set("ipca", "1");
     if (selectedQuadrante !== "Todos") params.set("quadrante", selectedQuadrante);
     if (searchQuery.trim() !== "") params.set("busca", searchQuery.trim());
     if (selectedCodIbge) params.set("mun", selectedCodIbge);
@@ -103,10 +111,88 @@ export default function App() {
     selectedEtapa,
     selectedRegiao,
     selectedPorte,
+    deflateIpca,
     selectedQuadrante,
     searchQuery,
     selectedCodIbge,
   ]);
+
+  const activeData = useMemo<DashboardData>(() => {
+    if (!deflateIpca) return dashboardData;
+    const fatores = dashboardData.metadata.ipca_fatores_2025;
+    const getFator = (ano: number) => fatores[String(ano)] ?? 1;
+
+    const municipios = dashboardData.municipios.map((m) => {
+      const f = getFator(m.ano);
+      return {
+        ...m,
+        despesa_empenhada: round2(m.despesa_empenhada * f),
+        despesa_liquidada: round2(m.despesa_liquidada * f),
+        gasto_per_capita: round2(m.gasto_per_capita * f),
+        media_estadual_gasto: round2(m.media_estadual_gasto * f),
+        mediana_estadual_gasto: round2(m.mediana_estadual_gasto * f),
+      };
+    });
+
+    const benchmarks = dashboardData.benchmarks.map((b) => {
+      const f = getFator(b.ano);
+      return {
+        ...b,
+        investimento_total: round2(b.investimento_total * f),
+        media_estadual_gasto: round2(b.media_estadual_gasto * f),
+        mediana_estadual_gasto: round2(b.mediana_estadual_gasto * f),
+      };
+    });
+
+    const regioes = dashboardData.regioes.map((r) => {
+      const f = getFator(r.ano);
+      return {
+        ...r,
+        investimento_total: round2(r.investimento_total * f),
+        gasto_per_capita_medio: round2(r.gasto_per_capita_medio * f),
+        gasto_per_capita_ponderado: round2(r.gasto_per_capita_ponderado * f),
+      };
+    });
+
+    const evolucao = dashboardData.evolucao.map((e) => {
+      const fIni = getFator(e.ano_inicial);
+      const fFim = getFator(e.ano_final);
+      const gastoIni = round2(e.gasto_per_capita_inicial * fIni);
+      const gastoFim = round2(e.gasto_per_capita_final * fFim);
+      const varPct =
+        gastoIni > 0
+          ? Math.round(((gastoFim - gastoIni) / gastoIni) * 1000) / 10
+          : 0;
+      return {
+        ...e,
+        gasto_per_capita_inicial: gastoIni,
+        gasto_per_capita_final: gastoFim,
+        variacao_gasto_pct: varPct,
+      };
+    });
+
+    const subfuncoes: DashboardData["subfuncoes"] = {};
+    for (const [key, item] of Object.entries(dashboardData.subfuncoes)) {
+      const ano = Number(key.split("_")[1]);
+      const f = getFator(ano);
+      subfuncoes[key] = {
+        ...item,
+        fundamental: round2(item.fundamental * f),
+        infantil: round2(item.infantil * f),
+        administracao: round2(item.administracao * f),
+        outras: round2(item.outras * f),
+      };
+    }
+
+    return {
+      ...dashboardData,
+      municipios,
+      benchmarks,
+      regioes,
+      evolucao,
+      subfuncoes,
+    };
+  }, [deflateIpca]);
 
   function handleCopyLink() {
     navigator.clipboard?.writeText(window.location.href).catch(() => {});
@@ -115,10 +201,10 @@ export default function App() {
   }
 
   const yearEtapaRecords = useMemo(() => {
-    return dashboardData.municipios.filter(
+    return activeData.municipios.filter(
       (m) => m.ano === selectedAno && m.etapa_ensino === selectedEtapa
     );
-  }, [selectedAno, selectedEtapa]);
+  }, [activeData, selectedAno, selectedEtapa]);
 
   const municipiosCatalog = useMemo(() => {
     const map = new Map<string, { nome_municipio: string; regiao: string }>();
@@ -171,35 +257,36 @@ export default function App() {
   }, [scatterRecords, normalizedQuery]);
 
   const benchmark = useMemo(() => {
-    return dashboardData.benchmarks.find(
+    return activeData.benchmarks.find(
       (b) => b.ano === selectedAno && b.etapa_ensino === selectedEtapa
     );
-  }, [selectedAno, selectedEtapa]);
+  }, [activeData, selectedAno, selectedEtapa]);
 
   const regioesSlice = useMemo(() => {
-    return dashboardData.regioes.filter(
+    return activeData.regioes.filter(
       (r) => r.ano === selectedAno && r.etapa_ensino === selectedEtapa
     );
-  }, [selectedAno, selectedEtapa]);
+  }, [activeData, selectedAno, selectedEtapa]);
 
   const evolucaoSlice = useMemo(() => {
-    return dashboardData.evolucao.filter((e) => e.etapa_ensino === selectedEtapa);
-  }, [selectedEtapa]);
+    return activeData.evolucao.filter((e) => e.etapa_ensino === selectedEtapa);
+  }, [activeData, selectedEtapa]);
 
   const selectedTrajectory = useMemo(() => {
     const targetCod =
       selectedCodIbge ??
       (highlightedIds.size === 1 ? Array.from(highlightedIds)[0] : null);
     if (!targetCod) return [];
-    return dashboardData.municipios
+    return activeData.municipios
       .filter((m) => m.cod_ibge === targetCod && m.etapa_ensino === selectedEtapa)
       .sort((a, b) => a.ano - b.ano);
-  }, [selectedCodIbge, highlightedIds, selectedEtapa]);
+  }, [activeData, selectedCodIbge, highlightedIds, selectedEtapa]);
 
   const activeFilterCount =
     (selectedAno !== ANO_PADRAO ? 1 : 0) +
     (selectedRegiao !== "Todas" ? 1 : 0) +
     (selectedPorte !== "Todos" ? 1 : 0) +
+    (deflateIpca ? 1 : 0) +
     (selectedQuadrante !== "Todos" ? 1 : 0) +
     (searchQuery.trim() !== "" ? 1 : 0);
 
@@ -213,6 +300,7 @@ export default function App() {
     setSelectedEtapa("Anos Iniciais");
     setSelectedRegiao("Todas");
     setSelectedPorte("Todos");
+    setDeflateIpca(false);
     setSearchQuery("");
     setSelectedQuadrante("Todos");
     setSelectedCodIbge(null);
@@ -325,6 +413,7 @@ export default function App() {
         selectedAno={selectedAno}
         selectedRegiao={selectedRegiao}
         selectedPorte={selectedPorte}
+        deflateIpca={deflateIpca}
         searchQuery={searchQuery}
         onAnoChange={(ano) => {
           setSelectedAno(ano);
@@ -338,6 +427,7 @@ export default function App() {
           setSelectedPorte(porte);
           setSelectedCodIbge(null);
         }}
+        onDeflateIpcaChange={setDeflateIpca}
         onSearchChange={(q) => {
           setSearchQuery(q);
           setSelectedCodIbge(null);
@@ -356,6 +446,7 @@ export default function App() {
           selectedAno={selectedAno}
           selectedRegiao={selectedRegiao}
           selectedPorte={selectedPorte}
+          deflateIpca={deflateIpca}
         />
 
         <PernambucoMap
@@ -373,7 +464,7 @@ export default function App() {
 
         <ExecutiveHighlights
           records={sliceByContext}
-          allMunicipios={dashboardData.municipios}
+          allMunicipios={activeData.municipios}
           anos={dashboardData.metadata.anos}
           selectedAno={selectedAno}
           selectedEtapa={selectedEtapa}
@@ -435,10 +526,12 @@ export default function App() {
 
       <MunicipalityProfile
         codIbge={isProfileOpen ? selectedCodIbge : null}
-        allMunicipios={dashboardData.municipios}
-        benchmarks={dashboardData.benchmarks}
+        allMunicipios={activeData.municipios}
+        benchmarks={activeData.benchmarks}
+        subfuncoes={activeData.subfuncoes}
         selectedAno={selectedAno}
         selectedEtapa={selectedEtapa}
+        deflateIpca={deflateIpca}
         onCopyLink={handleCopyLink}
         linkCopied={linkCopied}
         onClose={() => setIsProfileOpen(false)}
@@ -452,9 +545,11 @@ export default function App() {
           <p className="mt-1.5">
             <strong className="text-[#334155]">Fontes:</strong> IDEB por município, Rede Municipal (INEP,
             divulgação 2025); Declaração de Contas Anuais (DCA-Anexo I-E, Função
-            12 Educação, despesa liquidada, SICONFI / Tesouro Nacional);
-            Estimativas populacionais 2019, 2021 e 2025 (IBGE/SIDRA tabela 6579)
-            e Censo Demográfico 2022 (IBGE/SIDRA tabela 4714).
+            12 Educação e subfunções, despesa liquidada, SICONFI / Tesouro Nacional);
+            Estimativas populacionais 2019, 2021 e 2025 (IBGE/SIDRA tabela 6579),
+            Censo Demográfico 2022 (IBGE/SIDRA tabela 4714) e IPCA mensal
+            (IBGE/SIDRA tabela 1737, média anual utilizada na opção de correção
+            para R$ de 2025).
           </p>
           <p className="mt-1.5">
             <strong className="text-[#334155]">Ressalvas da base pública:</strong> (1) recorte restrito à

@@ -11,10 +11,12 @@ interface FilterBarProps {
   selectedAno: number;
   selectedRegiao: string;
   selectedPorte: PopulationBand;
+  deflateIpca: boolean;
   searchQuery: string;
   onAnoChange: (ano: number) => void;
   onRegiaoChange: (regiao: string) => void;
   onPorteChange: (porte: PopulationBand) => void;
+  onDeflateIpcaChange: (enabled: boolean) => void;
   onSearchChange: (query: string) => void;
   onResetFilters: () => void;
   onCopyLink: () => void;
@@ -160,10 +162,12 @@ export function FilterBar({
   selectedAno,
   selectedRegiao,
   selectedPorte,
+  deflateIpca,
   searchQuery,
   onAnoChange,
   onRegiaoChange,
   onPorteChange,
+  onDeflateIpcaChange,
   onSearchChange,
   onResetFilters,
   onCopyLink,
@@ -256,6 +260,39 @@ export function FilterBar({
                 </button>
               );
             })}
+          </div>
+
+          <div
+            className="inline-flex items-center gap-0.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 pl-3"
+            title="Corrigir gastos históricos pela inflação oficial (IPCA IBGE) para valores reais de 2025"
+          >
+            <span className="mr-1 text-xs font-medium text-[#64748B]">
+              Valores
+            </span>
+            <button
+              type="button"
+              aria-pressed={!deflateIpca}
+              onClick={() => onDeflateIpcaChange(false)}
+              className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-semibold transition-all ${
+                !deflateIpca
+                  ? "bg-white text-[#0F172A] shadow-xs"
+                  : "text-[#64748B] hover:text-[#0F172A]"
+              }`}
+            >
+              Nominais
+            </button>
+            <button
+              type="button"
+              aria-pressed={deflateIpca}
+              onClick={() => onDeflateIpcaChange(true)}
+              className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-semibold transition-all ${
+                deflateIpca
+                  ? "bg-[#1D4E89] text-white shadow-xs"
+                  : "text-[#64748B] hover:text-[#0F172A]"
+              }`}
+            >
+              IPCA 2025
+            </button>
           </div>
 
           <FilterDropdown

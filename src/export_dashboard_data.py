@@ -6,9 +6,11 @@ from pathlib import Path
 from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
+import pandas as pd
 from sqlalchemy import create_engine, text
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+RAW_DIR = BASE_DIR / "data" / "raw"
 OUTPUT_PATH = BASE_DIR / "data" / "processed" / "dashboard_data.json"
 WEB_OUTPUT_PATH = BASE_DIR / "web" / "src" / "data" / "dashboard_data.json"
 
@@ -41,6 +43,75 @@ def consultar_registros(conn, sql: str) -> list[dict]:
         {col: normalizar_valor(val) for col, val in zip(colunas, linha)}
         for linha in resultado.fetchall()
     ]
+
+
+def calcular_fatores_ipca_2025() -> dict[str, float]:
+    # Usa a media anual do numero-indice do IPCA (SIDRA 1737) para trazer despesas a R$ de 2025.
+    df = pd.read_csv(RAW_DIR / "ibge_ipca_mensal.csv", dtype={"D3C": str})
+    df["ano"] = df["D3C"].str[:4].astype(int)
+    df["indice"] = pd.to_numeric(df["V"], errors="coerce")
+    medias = df.groupby("ano")["indice"].mean()
+    base_2025 = float(medias.loc[2025])
+    return {
+        str(int(ano)): round(base_2025 / float(media), 6)
+        for ano, media in medias.items()
+    }
+
+
+def calcular_composicao_subfuncoes() -> dict[str, dict]:
+    df = pd.read_csv(RAW_DIR / "siconfi_dca_educacao_pe.csv", dtype={"cod_ibge": str})
+    df["cod_ibge"] = df["cod_ibge"].str.strip().str.zfill(7)
+    df["exercicio"] = pd.to_numeric(df["exercicio"], errors="coerce").astype(int)
+    df["valor"] = pd.to_numeric(df["valor"], errors="coerce").fillna(0.0)
+
+    liq = df[df["coluna"] == "Despesas Liquidadas"].copy()
+    totais = (
+        liq[liq["conta"].str.strip() == "12 - Educação"]
+        .set_index(["cod_ibge", "exercicio"])["valor"]
+        .to_dict()
+    )
+
+    sub_map: dict[tuple[str, int], dict[str, float]] = {}
+    for _, row in liq.iterrows():
+        conta = str(row["conta"]).strip()
+        chave = (row["cod_ibge"], int(row["exercicio"]))
+        if chave not in totais:
+            continue
+        bucket = sub_map.setdefault(
+            chave, {"fundamental": 0.0, "infantil": 0.0, "administracao": 0.0}
+        )
+        if conta.startswith("12.361"):
+            bucket["fundamental"] += float(row["valor"])
+        elif conta.startswith("12.365"):
+            bucket["infantil"] += float(row["valor"])
+        elif conta.startswith("12.122"):
+            bucket["administracao"] += float(row["valor"])
+
+    resultado: dict[str, dict] = {}
+    for (cod_ibge, ano), total in totais.items():
+        if total <= 0:
+            continue
+        vals = sub_map.get(
+            (cod_ibge, ano), {"fundamental": 0.0, "infantil": 0.0, "administracao": 0.0}
+        )
+        fund = round(vals["fundamental"], 2)
+        inf = round(vals["infantil"], 2)
+        adm = round(vals["administracao"], 2)
+        # Inclui EJA, Educacao Especial, Ensino Superior/Medio/Basico e "Demais Subfuncoes" do SICONFI.
+        outras = round(max(0.0, total - (fund + inf + adm)), 2)
+
+        resultado[f"{cod_ibge}_{ano}"] = {
+            "fundamental": fund,
+            "infantil": inf,
+            "administracao": adm,
+            "outras": outras,
+            "fundamental_pct": round(100.0 * fund / total, 1),
+            "infantil_pct": round(100.0 * inf / total, 1),
+            "administracao_pct": round(100.0 * adm / total, 1),
+            "outras_pct": round(100.0 * outras / total, 1),
+        }
+
+    return resultado
 
 
 def main() -> None:
@@ -146,6 +217,9 @@ def main() -> None:
             """,
         )
 
+    ipca_fatores = calcular_fatores_ipca_2025()
+    subfuncoes = calcular_composicao_subfuncoes()
+
     payload = {
         "metadata": {
             "fonte": "INEP (IDEB Rede Municipal), SICONFI (DCA Funcao 12 Educacao) e IBGE (SIDRA)",
@@ -158,11 +232,14 @@ def main() -> None:
                 "Alerta de Ineficiência",
                 "Baixo Investimento / Baixo Retorno",
             ],
+            "ipca_fatores_2025": ipca_fatores,
+            "ipca_fonte": "IBGE/SIDRA Tabela 1737 (IPCA número-índice, média anual para R$ de 2025)",
         },
         "benchmarks": benchmarks,
         "municipios": municipios,
         "regioes": regioes,
         "evolucao": evolucao,
+        "subfuncoes": subfuncoes,
     }
 
     for destino in (OUTPUT_PATH, WEB_OUTPUT_PATH):

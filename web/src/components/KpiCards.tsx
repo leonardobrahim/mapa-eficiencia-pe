@@ -15,6 +15,7 @@ interface KpiCardsProps {
   selectedAno: number;
   selectedRegiao: string;
   selectedPorte: PopulationBand;
+  deflateIpca: boolean;
 }
 
 export function KpiCards({
@@ -23,6 +24,7 @@ export function KpiCards({
   selectedAno,
   selectedRegiao,
   selectedPorte,
+  deflateIpca,
 }: KpiCardsProps) {
   const total = records.length;
   const medianGasto = computeMedian(records.map((r) => r.gasto_per_capita));
@@ -75,6 +77,11 @@ export function KpiCards({
       <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <p className="text-xs font-medium text-[#64748B]">
           Gasto mediano por habitante
+          {deflateIpca && (
+            <span className="ml-1.5 rounded-full bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#1D4E89]">
+              IPCA 2025
+            </span>
+          )}
         </p>
         <p className="mt-2 text-2xl font-bold tabular-nums text-[#0F172A]">
           {total > 0 ? formatCurrency(medianGasto) : "—"}

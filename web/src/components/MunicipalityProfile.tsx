@@ -12,6 +12,7 @@ import {
   BenchmarkRecord,
   MunicipioRecord,
   QUADRANT_BADGE_CLASSES,
+  SubfuncaoRecord,
   formatCurrency,
   formatIdeb,
   formatInteger,
@@ -23,8 +24,10 @@ interface MunicipalityProfileProps {
   codIbge: string | null;
   allMunicipios: MunicipioRecord[];
   benchmarks: BenchmarkRecord[];
+  subfuncoes: Record<string, SubfuncaoRecord>;
   selectedAno: number;
   selectedEtapa: string;
+  deflateIpca: boolean;
   onCopyLink: () => void;
   linkCopied: boolean;
   onClose: () => void;
@@ -47,8 +50,10 @@ export function MunicipalityProfile({
   codIbge,
   allMunicipios,
   benchmarks,
+  subfuncoes,
   selectedAno,
   selectedEtapa,
+  deflateIpca,
   onCopyLink,
   linkCopied,
   onClose,
@@ -135,6 +140,39 @@ export function MunicipalityProfile({
         100
       : null;
 
+  const activeSubfuncao = activeRecord
+    ? subfuncoes[`${activeRecord.cod_ibge}_${activeRecord.ano}`]
+    : undefined;
+
+  const subfuncaoSegments = activeSubfuncao
+    ? [
+        {
+          label: "Ensino Fundamental",
+          pct: activeSubfuncao.fundamental_pct,
+          valor: activeSubfuncao.fundamental,
+          color: "#1D4E89",
+        },
+        {
+          label: "Educação Infantil",
+          pct: activeSubfuncao.infantil_pct,
+          valor: activeSubfuncao.infantil,
+          color: "#2E7D5B",
+        },
+        {
+          label: "Administração Geral",
+          pct: activeSubfuncao.administracao_pct,
+          valor: activeSubfuncao.administracao,
+          color: "#B84A39",
+        },
+        {
+          label: "Outras subfunções",
+          pct: activeSubfuncao.outras_pct,
+          valor: activeSubfuncao.outras,
+          color: "#94A3B8",
+        },
+      ]
+    : [];
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-4 backdrop-blur-[2px] sm:p-6"
@@ -162,7 +200,7 @@ export function MunicipalityProfile({
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F1F5F9] p-0.5">
               {["Anos Iniciais", "Anos Finais"].map((etapa) => {
                 const active = etapa === etapaDrawer;
@@ -233,6 +271,7 @@ export function MunicipalityProfile({
                   </p>
                   <p className="mt-0.5 text-[11px] tabular-nums text-[#64748B]">
                     {activeRecord.ranking_gasto_per_capita}º maior gasto
+                    {deflateIpca ? " · IPCA" : ""}
                   </p>
                 </div>
 
@@ -271,7 +310,7 @@ export function MunicipalityProfile({
                   </p>
                   <p className="mt-0.5 text-[11px] tabular-nums text-[#64748B]">
                     {deltaGastoPct !== null
-                      ? `Gasto: ${formatSignedPercent(deltaGastoPct)}`
+                      ? `Gasto: ${formatSignedPercent(deltaGastoPct)}${deflateIpca ? " real" : ""}`
                       : "1 ciclo disponível"}
                   </p>
                 </div>
@@ -308,7 +347,9 @@ export function MunicipalityProfile({
                         />
                         <YAxis
                           domain={["auto", "auto"]}
-                          tickFormatter={(v: number) => v.toFixed(1).replace(".", ",")}
+                          tickFormatter={(v: number) =>
+                            v.toFixed(1).replace(".", ",")
+                          }
                           tick={{ fontSize: 11, fill: "#475569" }}
                           stroke="#CBD5E1"
                         />
@@ -340,7 +381,12 @@ export function MunicipalityProfile({
                           dataKey="notaMunicipio"
                           stroke="#1D4E89"
                           strokeWidth={2.4}
-                          dot={{ r: 3.8, fill: "#1D4E89", stroke: "#FFFFFF", strokeWidth: 1.5 }}
+                          dot={{
+                            r: 3.8,
+                            fill: "#1D4E89",
+                            stroke: "#FFFFFF",
+                            strokeWidth: 1.5,
+                          }}
                           connectNulls
                           isAnimationActive={false}
                         />
@@ -353,6 +399,11 @@ export function MunicipalityProfile({
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-xs font-semibold text-[#0F172A]">
                       Gasto per Capita (2019 a 2025)
+                      {deflateIpca && (
+                        <span className="ml-1.5 text-[10px] font-medium text-[#1D4E89]">
+                          R$ de 2025
+                        </span>
+                      )}
                     </h3>
                     <div className="flex items-center gap-2.5 text-[11px] text-[#64748B]">
                       <span className="inline-flex items-center gap-1">
@@ -388,7 +439,9 @@ export function MunicipalityProfile({
                             value !== null && value !== undefined
                               ? formatCurrency(Number(value))
                               : "Sem dado",
-                            name === "gastoMunicipio" ? nomeMunicipio : "Mediana PE",
+                            name === "gastoMunicipio"
+                              ? nomeMunicipio
+                              : "Mediana PE",
                           ]}
                           contentStyle={{
                             borderRadius: 10,
@@ -411,7 +464,12 @@ export function MunicipalityProfile({
                           dataKey="gastoMunicipio"
                           stroke="#B84A39"
                           strokeWidth={2.4}
-                          dot={{ r: 3.8, fill: "#B84A39", stroke: "#FFFFFF", strokeWidth: 1.5 }}
+                          dot={{
+                            r: 3.8,
+                            fill: "#B84A39",
+                            stroke: "#FFFFFF",
+                            strokeWidth: 1.5,
+                          }}
                           connectNulls
                           isAnimationActive={false}
                         />
@@ -420,6 +478,57 @@ export function MunicipalityProfile({
                   </div>
                 </div>
               </div>
+
+              {activeSubfuncao && (
+                <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-[#0F172A]">
+                      Composição do gasto em Educação ({activeRecord.ano})
+                    </h3>
+                    <span className="text-[11px] text-[#64748B]">
+                      Subfunções liquidadas da Função 12 (SICONFI)
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
+                    {subfuncaoSegments.map((seg) => (
+                      <div
+                        key={seg.label}
+                        title={`${seg.label}: ${seg.pct.toFixed(1).replace(".", ",")}% (${formatMillions(seg.valor)})`}
+                        style={{
+                          width: `${seg.pct}%`,
+                          backgroundColor: seg.color,
+                        }}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    {subfuncaoSegments.map((seg) => (
+                      <div
+                        key={seg.label}
+                        className="rounded-lg bg-[#F7F8FA] px-2.5 py-2 tabular-nums"
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="inline-block h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: seg.color }}
+                          />
+                          <span className="truncate text-[11px] text-[#475569]">
+                            {seg.label}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs font-bold text-[#0F172A]">
+                          {seg.pct.toFixed(1).replace(".", ",")}%
+                        </p>
+                        <p className="text-[10px] text-[#64748B]">
+                          {formatMillions(seg.valor)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <h3 className="text-xs font-semibold text-[#0F172A]">
@@ -430,7 +539,9 @@ export function MunicipalityProfile({
                     <thead>
                       <tr className="border-b border-[#E5E7EB] bg-[#F7F8FA] text-[11px] font-medium text-[#64748B]">
                         <th className="px-3.5 py-2">Ano</th>
-                        <th className="px-3.5 py-2 text-right">Gasto / hab.</th>
+                        <th className="px-3.5 py-2 text-right">
+                          Gasto / hab.{deflateIpca ? " (IPCA)" : ""}
+                        </th>
                         <th className="px-3.5 py-2 text-right">IDEB</th>
                         <th className="px-3.5 py-2">Quadrante</th>
                       </tr>
@@ -441,7 +552,9 @@ export function MunicipalityProfile({
                         return (
                           <tr
                             key={item.ano}
-                            className={isSelectedYear ? "bg-[#EFF6FF]/60" : "bg-white"}
+                            className={
+                              isSelectedYear ? "bg-[#EFF6FF]/60" : "bg-white"
+                            }
                           >
                             <td className="px-3.5 py-2 font-semibold tabular-nums text-[#0F172A]">
                               {item.ano}

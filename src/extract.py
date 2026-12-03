@@ -19,6 +19,10 @@ SIDRA_ESTIMATIVA_URL = (
 SIDRA_CENSO_2022_URL = (
     f"https://apisidra.ibge.gov.br/values/t/4714/n6/in%20n3%20{UF_PERNAMBUCO}/v/93/p/2022"
 )
+SIDRA_IPCA_URL = (
+    "https://apisidra.ibge.gov.br/values/t/1737/n1/all/v/2266/"
+    "p/201901-201912,202101-202112,202301-202312,202501-202512"
+)
 SICONFI_DCA_URL = "https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca"
 
 
@@ -148,12 +152,23 @@ def extrair_siconfi_dca_educacao(session: requests.Session, codigos_ibge: list[s
     return df
 
 
+def extrair_ipca_sidra(session: requests.Session) -> pd.DataFrame:
+    # Tabela 1737 (variavel 2266): numero-indice mensal oficial do IPCA para deflacionamento.
+    dados = requisitar_json(session, SIDRA_IPCA_URL)
+    df = pd.DataFrame(dados[1:])
+    destino = RAW_DIR / "ibge_ipca_mensal.csv"
+    df.to_csv(destino, index=False, encoding="utf-8")
+    print(f"IBGE/SIDRA IPCA salvo em {destino} ({len(df)} registros)")
+    return df
+
+
 def main() -> None:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     with requests.Session() as session:
         session.headers.update({"User-Agent": "mapa-eficiencia-pe/1.0"})
         df_municipios = extrair_municipios_ibge(session)
         extrair_populacao_sidra(session)
+        extrair_ipca_sidra(session)
         extrair_siconfi_dca_educacao(session, df_municipios["cod_ibge"].tolist())
 
 
