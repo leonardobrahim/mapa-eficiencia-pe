@@ -299,7 +299,7 @@ export function FilterBar({
             label="Região"
             value={selectedRegiao}
             options={regiaoOptions}
-            minWidthClass="w-full sm:w-auto sm:min-w-[235px]"
+            minWidthClass="w-full sm:w-auto sm:min-w-[185px]"
             onChange={onRegiaoChange}
           />
 
@@ -307,11 +307,11 @@ export function FilterBar({
             label="Porte"
             value={selectedPorte}
             options={porteOptions}
-            minWidthClass="w-full sm:w-auto sm:min-w-[210px]"
+            minWidthClass="w-full sm:w-auto sm:min-w-[170px]"
             onChange={(val) => onPorteChange(val as PopulationBand)}
           />
 
-          <div className="relative w-full min-w-[190px] flex-1 sm:w-auto sm:max-w-xs">
+          <div className="relative w-full min-w-[160px] flex-1 sm:w-auto sm:max-w-[220px]">
             <svg
               aria-hidden="true"
               viewBox="0 0 20 20"

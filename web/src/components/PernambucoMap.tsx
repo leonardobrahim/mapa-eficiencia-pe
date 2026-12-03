@@ -395,9 +395,11 @@ export function PernambucoMap({
               const placeBelow = topPct < 18;
 
               return (
-                <div
+                <button
                   key={`tag-${item.cod_ibge}`}
-                  className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0F172A] shadow-sm"
+                  type="button"
+                  onClick={() => onSelectMunicipio(item.cod_ibge)}
+                  className="absolute z-10 cursor-pointer whitespace-nowrap rounded-full border border-[#CBD5E1] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0F172A] shadow-sm transition-colors hover:border-[#1D4E89] hover:text-[#1D4E89]"
                   style={{
                     left: `${leftPct}%`,
                     top: `${topPct}%`,
@@ -407,7 +409,7 @@ export function PernambucoMap({
                   }}
                 >
                   {record.nome_municipio}
-                </div>
+                </button>
               );
             })}
         </div>
