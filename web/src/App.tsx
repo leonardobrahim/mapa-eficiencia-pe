@@ -1,0 +1,220 @@
+import { useMemo, useState } from "react";
+import rawDashboardData from "./data/dashboard_data.json";
+import { EfficiencyScatter } from "./components/EfficiencyScatter";
+import { FilterBar } from "./components/FilterBar";
+import { KpiCards } from "./components/KpiCards";
+import { MunicipalityTable } from "./components/MunicipalityTable";
+import { RegionalComparison } from "./components/RegionalComparison";
+import { DashboardData, Quadrante, normalizeText } from "./types";
+
+const dashboardData = rawDashboardData as DashboardData;
+const ETAPAS_ORDENADAS = ["Anos Iniciais", "Anos Finais"];
+
+export default function App() {
+  const [selectedAno, setSelectedAno] = useState<number>(2023);
+  const [selectedEtapa, setSelectedEtapa] = useState<string>("Anos Iniciais");
+  const [selectedRegiao, setSelectedRegiao] = useState<string>("Todas");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedQuadrante, setSelectedQuadrante] = useState<Quadrante | "Todos">(
+    "Todos"
+  );
+  const [selectedCodIbge, setSelectedCodIbge] = useState<string | null>(null);
+
+  const sliceByContext = useMemo(() => {
+    return dashboardData.municipios.filter((m) => {
+      if (m.ano !== selectedAno || m.etapa_ensino !== selectedEtapa) return false;
+      if (selectedRegiao !== "Todas" && m.regiao !== selectedRegiao) return false;
+      return true;
+    });
+  }, [selectedAno, selectedEtapa, selectedRegiao]);
+
+  const scatterRecords = useMemo(() => {
+    if (selectedQuadrante === "Todos") return sliceByContext;
+    return sliceByContext.filter((m) => m.quadrante === selectedQuadrante);
+  }, [sliceByContext, selectedQuadrante]);
+
+  const normalizedQuery = normalizeText(searchQuery);
+
+  const highlightedIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (normalizedQuery) {
+      for (const m of scatterRecords) {
+        if (normalizeText(m.nome_municipio).includes(normalizedQuery)) {
+          ids.add(m.cod_ibge);
+        }
+      }
+    }
+    if (selectedCodIbge) {
+      ids.add(selectedCodIbge);
+    }
+    return ids;
+  }, [scatterRecords, normalizedQuery, selectedCodIbge]);
+
+  const tableRecords = useMemo(() => {
+    return scatterRecords.filter((m) => {
+      if (!normalizedQuery) return true;
+      return normalizeText(m.nome_municipio).includes(normalizedQuery);
+    });
+  }, [scatterRecords, normalizedQuery]);
+
+  const benchmark = useMemo(() => {
+    return dashboardData.benchmarks.find(
+      (b) => b.ano === selectedAno && b.etapa_ensino === selectedEtapa
+    );
+  }, [selectedAno, selectedEtapa]);
+
+  const regioesSlice = useMemo(() => {
+    return dashboardData.regioes.filter(
+      (r) => r.ano === selectedAno && r.etapa_ensino === selectedEtapa
+    );
+  }, [selectedAno, selectedEtapa]);
+
+  const evolucaoSlice = useMemo(() => {
+    return dashboardData.evolucao.filter((e) => e.etapa_ensino === selectedEtapa);
+  }, [selectedEtapa]);
+
+  const hasActiveFilters =
+    selectedAno !== 2023 ||
+    selectedEtapa !== "Anos Iniciais" ||
+    selectedRegiao !== "Todas" ||
+    searchQuery.trim() !== "" ||
+    selectedQuadrante !== "Todos" ||
+    selectedCodIbge !== null;
+
+  function handleResetFilters() {
+    setSelectedAno(2023);
+    setSelectedEtapa("Anos Iniciais");
+    setSelectedRegiao("Todas");
+    setSearchQuery("");
+    setSelectedQuadrante("Todos");
+    setSelectedCodIbge(null);
+  }
+
+  function handleToggleMunicipio(codIbge: string) {
+    setSelectedCodIbge((prev) => (prev === codIbge ? null : codIbge));
+  }
+
+  function handleSelectMunicipioName(nome: string) {
+    setSearchQuery(nome);
+    setSelectedCodIbge(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+      <header className="border-b border-[#E2E8F0] bg-[#FFFFFF]">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#1D4E89]">
+            Raio-X do Gasto Público em Pernambuco
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+            Mapa da Eficiência PE
+          </h1>
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#475569]">
+            Cruzamento entre despesas municipais liquidadas na Função 12
+            (Educação) e notas do IDEB na rede municipal entre 2019 e 2023.
+            Fontes: INEP, SICONFI / Tesouro Nacional e IBGE / SIDRA.
+          </p>
+        </div>
+      </header>
+
+      <FilterBar
+        anos={dashboardData.metadata.anos}
+        etapas={ETAPAS_ORDENADAS}
+        regioes={dashboardData.metadata.regioes}
+        selectedAno={selectedAno}
+        selectedEtapa={selectedEtapa}
+        selectedRegiao={selectedRegiao}
+        searchQuery={searchQuery}
+        onAnoChange={(ano) => {
+          setSelectedAno(ano);
+          setSelectedCodIbge(null);
+        }}
+        onEtapaChange={(etapa) => {
+          setSelectedEtapa(etapa);
+          setSelectedCodIbge(null);
+        }}
+        onRegiaoChange={(regiao) => {
+          setSelectedRegiao(regiao);
+          setSelectedCodIbge(null);
+        }}
+        onSearchChange={(q) => {
+          setSearchQuery(q);
+          setSelectedCodIbge(null);
+        }}
+        onResetFilters={handleResetFilters}
+        hasActiveFilters={hasActiveFilters}
+      />
+
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <KpiCards
+          records={sliceByContext}
+          benchmark={benchmark}
+          selectedAno={selectedAno}
+          selectedRegiao={selectedRegiao}
+        />
+
+        <EfficiencyScatter
+          records={scatterRecords}
+          highlightedIds={highlightedIds}
+          hasHighlight={normalizedQuery.length > 0 || selectedCodIbge !== null}
+          benchmark={benchmark}
+          selectedAno={selectedAno}
+          selectedEtapa={selectedEtapa}
+          selectedQuadrante={selectedQuadrante}
+          onQuadranteChange={setSelectedQuadrante}
+          onSelectMunicipio={handleToggleMunicipio}
+        />
+
+        <RegionalComparison
+          regioesData={regioesSlice}
+          evolucaoData={evolucaoSlice}
+          selectedAno={selectedAno}
+          selectedEtapa={selectedEtapa}
+          selectedRegiao={selectedRegiao}
+          onSelectRegiao={(reg) => {
+            setSelectedRegiao(reg);
+            setSelectedCodIbge(null);
+          }}
+          onSelectMunicipioName={handleSelectMunicipioName}
+        />
+
+        <MunicipalityTable
+          records={tableRecords}
+          allSliceRecords={sliceByContext}
+          selectedAno={selectedAno}
+          selectedEtapa={selectedEtapa}
+          selectedQuadrante={selectedQuadrante}
+          selectedCodIbge={selectedCodIbge}
+          onQuadranteChange={setSelectedQuadrante}
+          onRowClick={handleToggleMunicipio}
+        />
+      </main>
+
+      <footer className="mt-10 border-t border-[#E2E8F0] bg-[#FFFFFF]">
+        <div className="mx-auto max-w-7xl px-4 py-6 text-xs leading-relaxed text-[#475569] sm:px-6 lg:px-8">
+          <p className="font-semibold text-[#0F172A]">
+            Notas Metodológicas e Fontes Oficiais
+          </p>
+          <p className="mt-1.5">
+            <strong>Fontes:</strong> IDEB por município, Rede Municipal (INEP,
+            divulgação 2025); Declaração de Contas Anuais (DCA-Anexo I-E, Função
+            12 Educação, despesa liquidada, SICONFI / Tesouro Nacional);
+            Estimativas populacionais 2019 e 2021 (IBGE/SIDRA tabela 6579) e
+            Censo Demográfico 2022 (IBGE/SIDRA tabela 4714).
+          </p>
+          <p className="mt-1.5">
+            <strong>Ressalvas da base pública:</strong> (1) recorte restrito à
+            rede municipal para coerência com o orçamento das prefeituras; (2)
+            como o IBGE não publicou estimativa populacional municipal em 2023,
+            adotou-se o Censo 2022 como denominador do gasto per capita nesse
+            ciclo; (3) Fernando de Noronha não integra o cruzamento por ser
+            distrito estadual sem DCA municipal, e Ingazeira não declarou a
+            Função 12 no SICONFI em 2021; (4) o primeiro ciclo de metas oficiais
+            do IDEB encerrou-se em 2021, não havendo projeção oficial para 2023.
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}

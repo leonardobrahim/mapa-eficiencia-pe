@@ -10,6 +10,7 @@ from sqlalchemy import create_engine, text
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = BASE_DIR / "data" / "processed" / "dashboard_data.json"
+WEB_OUTPUT_PATH = BASE_DIR / "web" / "src" / "data" / "dashboard_data.json"
 
 
 def criar_engine():
@@ -162,12 +163,13 @@ def main() -> None:
         "evolucao": evolucao,
     }
 
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with OUTPUT_PATH.open("w", encoding="utf-8") as fp:
-        json.dump(payload, fp, ensure_ascii=False, indent=2)
+    for destino in (OUTPUT_PATH, WEB_OUTPUT_PATH):
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        with destino.open("w", encoding="utf-8") as fp:
+            json.dump(payload, fp, ensure_ascii=False, indent=2)
 
     print(
-        f"JSON exportado em {OUTPUT_PATH} "
+        f"JSON exportado em {OUTPUT_PATH} e {WEB_OUTPUT_PATH} "
         f"(municipios={len(municipios)}, regioes={len(regioes)}, evolucao={len(evolucao)})"
     )
 
