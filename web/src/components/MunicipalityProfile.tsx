@@ -28,6 +28,7 @@ interface MunicipalityProfileProps {
   selectedAno: number;
   selectedEtapa: string;
   deflateIpca: boolean;
+  onCompareWithCity: (codIbge: string) => void;
   onCopyLink: () => void;
   linkCopied: boolean;
   onClose: () => void;
@@ -54,6 +55,7 @@ export function MunicipalityProfile({
   selectedAno,
   selectedEtapa,
   deflateIpca,
+  onCompareWithCity,
   onCopyLink,
   linkCopied,
   onClose,
@@ -224,8 +226,16 @@ export function MunicipalityProfile({
 
             <button
               type="button"
-              onClick={onCopyLink}
+              onClick={() => onCompareWithCity(codIbge)}
               className="cursor-pointer rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D4E89] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-[#1D4E89] hover:bg-[#F8FAFC] active:translate-y-px"
+            >
+              Comparar
+            </button>
+
+            <button
+              type="button"
+              onClick={onCopyLink}
+              className="cursor-pointer rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0F172A] active:translate-y-px"
             >
               {linkCopied ? "Link copiado" : "Copiar link"}
             </button>

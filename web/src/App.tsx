@@ -8,12 +8,16 @@ import { MunicipalityProfile } from "./components/MunicipalityProfile";
 import { MunicipalityTable } from "./components/MunicipalityTable";
 import { PernambucoMap } from "./components/PernambucoMap";
 import { RegionalComparison } from "./components/RegionalComparison";
+import { CityCatalogItem, VersusModal } from "./components/VersusModal";
 import {
   DashboardData,
   POPULATION_BANDS,
   PopulationBand,
+  QUADRANT_COLORS,
   QUADRANT_ORDER,
   Quadrante,
+  formatCurrency,
+  formatIdeb,
   matchesPopulationBand,
   normalizeText,
 } from "./types";
@@ -22,6 +26,8 @@ const dashboardData = rawDashboardData as DashboardData;
 const ETAPAS_ORDENADAS = ["Anos Iniciais", "Anos Finais"];
 const ANO_PADRAO =
   dashboardData.metadata.anos[dashboardData.metadata.anos.length - 1] ?? 2025;
+
+const DEFAULT_VERSUS_CODES = ["2611606", "2609600", "2607901"];
 
 function readInitialFiltersFromUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -61,7 +67,29 @@ function readInitialFiltersFromUrl() {
 
   const ipca = params.get("ipca") === "1";
 
-  return { ano, etapa, regiao, porte, quadrante, busca, mun, ipca };
+  const rawVersus = params.get("versus");
+  const validCodes = new Set(dashboardData.municipios.map((m) => m.cod_ibge));
+  const parsedVersus = rawVersus
+    ? rawVersus
+        .split(",")
+        .map((c) => c.trim())
+        .filter((c) => validCodes.has(c))
+        .slice(0, 3)
+    : [];
+
+  return {
+    ano,
+    etapa,
+    regiao,
+    porte,
+    quadrante,
+    busca,
+    mun,
+    ipca,
+    versusCodes:
+      parsedVersus.length >= 2 ? parsedVersus : DEFAULT_VERSUS_CODES,
+    versusOpen: parsedVersus.length >= 2,
+  };
 }
 
 function round2(value: number): number {
@@ -86,7 +114,13 @@ export default function App() {
     initialState.mun
   );
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(
-    initialState.mun !== null
+    initialState.mun !== null && !initialState.versusOpen
+  );
+  const [versusCodes, setVersusCodes] = useState<string[]>(
+    initialState.versusCodes
+  );
+  const [isVersusOpen, setIsVersusOpen] = useState<boolean>(
+    initialState.versusOpen
   );
   const [linkCopied, setLinkCopied] = useState<boolean>(false);
 
@@ -99,7 +133,11 @@ export default function App() {
     if (deflateIpca) params.set("ipca", "1");
     if (selectedQuadrante !== "Todos") params.set("quadrante", selectedQuadrante);
     if (searchQuery.trim() !== "") params.set("busca", searchQuery.trim());
-    if (selectedCodIbge) params.set("mun", selectedCodIbge);
+    if (isVersusOpen && versusCodes.length >= 2) {
+      params.set("versus", versusCodes.join(","));
+    } else if (selectedCodIbge) {
+      params.set("mun", selectedCodIbge);
+    }
 
     const qs = params.toString();
     const nextUrl = qs
@@ -115,6 +153,8 @@ export default function App() {
     selectedQuadrante,
     searchQuery,
     selectedCodIbge,
+    isVersusOpen,
+    versusCodes,
   ]);
 
   const activeData = useMemo<DashboardData>(() => {
@@ -219,6 +259,16 @@ export default function App() {
     return map;
   }, []);
 
+  const municipiosCatalogList = useMemo<CityCatalogItem[]>(() => {
+    return Array.from(municipiosCatalog.entries())
+      .map(([cod_ibge, info]) => ({
+        cod_ibge,
+        nome_municipio: info.nome_municipio,
+        regiao: info.regiao,
+      }))
+      .sort((a, b) => a.nome_municipio.localeCompare(b.nome_municipio, "pt-BR"));
+  }, [municipiosCatalog]);
+
   const sliceByContext = useMemo(() => {
     return yearEtapaRecords.filter((m) => {
       if (selectedRegiao !== "Todas" && m.regiao !== selectedRegiao) return false;
@@ -282,6 +332,15 @@ export default function App() {
       .sort((a, b) => a.ano - b.ano);
   }, [activeData, selectedCodIbge, highlightedIds, selectedEtapa]);
 
+  const selectedRecord = useMemo(() => {
+    if (!selectedCodIbge) return null;
+    return (
+      yearEtapaRecords.find((m) => m.cod_ibge === selectedCodIbge) ??
+      activeData.municipios.find((m) => m.cod_ibge === selectedCodIbge) ??
+      null
+    );
+  }, [selectedCodIbge, yearEtapaRecords, activeData.municipios]);
+
   const activeFilterCount =
     (selectedAno !== ANO_PADRAO ? 1 : 0) +
     (selectedRegiao !== "Todas" ? 1 : 0) +
@@ -321,6 +380,13 @@ export default function App() {
       setSearchQuery(nome);
       setSelectedCodIbge(null);
     }
+  }
+
+  function handleCompareWithCity(codIbge: string) {
+    const partner = codIbge === "2611606" ? "2609600" : "2611606";
+    setVersusCodes([codIbge, partner]);
+    setIsProfileOpen(false);
+    setIsVersusOpen(true);
   }
 
   return (
@@ -381,28 +447,41 @@ export default function App() {
             </div>
           </div>
 
-          <div className="inline-flex self-start rounded-full border border-[#E2E8F0] bg-[#F1F5F9] p-1 lg:self-auto">
-            {ETAPAS_ORDENADAS.map((etapa) => {
-              const active = etapa === selectedEtapa;
-              return (
-                <button
-                  key={etapa}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setSelectedEtapa(etapa);
-                    setSelectedCodIbge(null);
-                  }}
-                  className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/30 ${
-                    active
-                      ? "bg-white text-[#0F172A] shadow-xs"
-                      : "text-[#64748B] hover:text-[#0F172A]"
-                  }`}
-                >
-                  {etapa}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+            <button
+              type="button"
+              onClick={() => {
+                setIsProfileOpen(false);
+                setIsVersusOpen(true);
+              }}
+              className="cursor-pointer rounded-full border border-[#CBD5E1] bg-white px-4 py-1.5 text-xs font-semibold text-[#1D4E89] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-[#1D4E89] hover:bg-[#F8FAFC] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/30"
+            >
+              Comparar cidades
+            </button>
+
+            <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F1F5F9] p-1">
+              {ETAPAS_ORDENADAS.map((etapa) => {
+                const active = etapa === selectedEtapa;
+                return (
+                  <button
+                    key={etapa}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setSelectedEtapa(etapa);
+                      setSelectedCodIbge(null);
+                    }}
+                    className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4E89]/30 ${
+                      active
+                        ? "bg-white text-[#0F172A] shadow-xs"
+                        : "text-[#64748B] hover:text-[#0F172A]"
+                    }`}
+                  >
+                    {etapa}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </header>
@@ -524,6 +603,65 @@ export default function App() {
         />
       </main>
 
+      {selectedRecord && !isProfileOpen && !isVersusOpen && (
+        <div
+          role="region"
+          aria-label="Município selecionado"
+          className="fixed bottom-5 left-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-full border border-[#CBD5E1] bg-white px-4 py-2 shadow-xl">
+            <div className="flex min-w-0 items-center gap-2.5 text-xs">
+              <span
+                className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{
+                  backgroundColor: QUADRANT_COLORS[selectedRecord.quadrante],
+                }}
+              />
+              <span className="truncate font-bold text-[#0F172A]">
+                {selectedRecord.nome_municipio}
+              </span>
+              <span className="hidden text-[#CBD5E1] sm:inline">|</span>
+              <span className="hidden tabular-nums text-[#475569] sm:inline">
+                IDEB{" "}
+                <strong className="text-[#1D4E89]">
+                  {formatIdeb(selectedRecord.nota_ideb)}
+                </strong>
+              </span>
+              <span className="hidden text-[#CBD5E1] md:inline">·</span>
+              <span className="hidden tabular-nums text-[#475569] md:inline">
+                {formatCurrency(selectedRecord.gasto_per_capita)}/hab.
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsProfileOpen(true)}
+                className="cursor-pointer rounded-full bg-[#1D4E89] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#163C6B] active:translate-y-px"
+              >
+                Abrir ficha
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCompareWithCity(selectedRecord.cod_ibge)}
+                className="cursor-pointer rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] transition-colors hover:border-[#1D4E89] hover:text-[#1D4E89]"
+              >
+                Comparar
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedCodIbge(null)}
+                aria-label="Limpar município selecionado"
+                title="Limpar seleção"
+                className="cursor-pointer rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-bold text-[#64748B] transition-colors hover:border-[#CBD5E1] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <MunicipalityProfile
         codIbge={isProfileOpen ? selectedCodIbge : null}
         allMunicipios={activeData.municipios}
@@ -532,9 +670,26 @@ export default function App() {
         selectedAno={selectedAno}
         selectedEtapa={selectedEtapa}
         deflateIpca={deflateIpca}
+        onCompareWithCity={handleCompareWithCity}
         onCopyLink={handleCopyLink}
         linkCopied={linkCopied}
         onClose={() => setIsProfileOpen(false)}
+      />
+
+      <VersusModal
+        isOpen={isVersusOpen}
+        selectedCodes={versusCodes}
+        catalog={municipiosCatalogList}
+        allMunicipios={activeData.municipios}
+        benchmarks={activeData.benchmarks}
+        subfuncoes={activeData.subfuncoes}
+        selectedAno={selectedAno}
+        selectedEtapa={selectedEtapa}
+        deflateIpca={deflateIpca}
+        linkCopied={linkCopied}
+        onChangeCodes={setVersusCodes}
+        onCopyLink={handleCopyLink}
+        onClose={() => setIsVersusOpen(false)}
       />
 
       <footer className="mt-10 border-t border-[#E5E7EB] bg-white">
