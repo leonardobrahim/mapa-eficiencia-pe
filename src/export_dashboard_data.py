@@ -112,15 +112,17 @@ def main() -> None:
                 regiao,
                 populacao,
                 etapa_ensino,
-                gasto_per_capita_2019,
-                gasto_per_capita_2023,
+                ano_inicial,
+                ano_final,
+                gasto_per_capita_inicial,
+                gasto_per_capita_final,
                 variacao_gasto_pct,
-                nota_ideb_2019,
-                nota_ideb_2023,
-                variacao_nota_2019_2023,
-                quadrante_2019,
-                quadrante_2023
-            FROM vw_evolucao_2019_2023
+                nota_ideb_inicial,
+                nota_ideb_final,
+                variacao_nota,
+                quadrante_inicial,
+                quadrante_final
+            FROM vw_evolucao_2019_2025
             ORDER BY etapa_ensino, nome_municipio
             """,
         )

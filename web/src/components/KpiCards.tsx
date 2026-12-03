@@ -83,7 +83,7 @@ export function KpiCards({
         <p className="mt-1 text-xs tabular-nums text-[#64748B]">
           {pctMeta !== null
             ? `${pctMeta.toFixed(1).replace(".", ",")}% atingiram a meta INEP`
-            : "Sem meta oficial INEP em 2023"}
+            : `Sem meta oficial INEP em ${selectedAno}`}
         </p>
       </div>
 

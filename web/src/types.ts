@@ -54,14 +54,16 @@ export interface EvolucaoRecord {
   regiao: string;
   populacao: number;
   etapa_ensino: string;
-  gasto_per_capita_2019: number;
-  gasto_per_capita_2023: number;
+  ano_inicial: number;
+  ano_final: number;
+  gasto_per_capita_inicial: number;
+  gasto_per_capita_final: number;
   variacao_gasto_pct: number;
-  nota_ideb_2019: number;
-  nota_ideb_2023: number;
-  variacao_nota_2019_2023: number;
-  quadrante_2019: Quadrante;
-  quadrante_2023: Quadrante;
+  nota_ideb_inicial: number;
+  nota_ideb_final: number;
+  variacao_nota: number;
+  quadrante_inicial: Quadrante;
+  quadrante_final: Quadrante;
 }
 
 export interface BenchmarkRecord {

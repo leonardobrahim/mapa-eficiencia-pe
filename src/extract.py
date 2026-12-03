@@ -6,7 +6,7 @@ import requests
 
 RAW_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
 UF_PERNAMBUCO = 26
-ANOS_ALVO = [2019, 2021, 2023]
+ANOS_ALVO = [2019, 2021, 2023, 2025]
 
 IBGE_MUNICIPIOS_URL = (
     f"https://servicodados.ibge.gov.br/api/v1/localidades/estados/{UF_PERNAMBUCO}/municipios"
@@ -14,7 +14,7 @@ IBGE_MUNICIPIOS_URL = (
 # O IBGE nao publicou estimativa populacional municipal para 2023; o Censo 2022 (tabela 4714)
 # e a base oficial mais proxima disponivel para esse ciclo.
 SIDRA_ESTIMATIVA_URL = (
-    f"https://apisidra.ibge.gov.br/values/t/6579/n6/in%20n3%20{UF_PERNAMBUCO}/v/9324/p/2019,2021"
+    f"https://apisidra.ibge.gov.br/values/t/6579/n6/in%20n3%20{UF_PERNAMBUCO}/v/9324/p/2019,2021,2025"
 )
 SIDRA_CENSO_2022_URL = (
     f"https://apisidra.ibge.gov.br/values/t/4714/n6/in%20n3%20{UF_PERNAMBUCO}/v/93/p/2022"
@@ -83,10 +83,24 @@ def extrair_populacao_sidra(session: requests.Session) -> pd.DataFrame:
 
 
 def extrair_siconfi_dca_educacao(session: requests.Session, codigos_ibge: list[str]) -> pd.DataFrame:
+    destino = RAW_DIR / "siconfi_dca_educacao_pe.csv"
+    df_existente = pd.DataFrame()
+    anos_existentes: set[int] = set()
+
+    if destino.exists():
+        df_existente = pd.read_csv(destino, dtype={"cod_ibge": str})
+        if "exercicio" in df_existente.columns:
+            anos_existentes = set(pd.to_numeric(df_existente["exercicio"], errors="coerce").dropna().astype(int))
+
+    anos_pendentes = [ano for ano in ANOS_ALVO if ano not in anos_existentes]
+    if not anos_pendentes:
+        print(f"SICONFI DCA Educacao ja contem todos os anos alvo ({ANOS_ALVO}) em {destino}")
+        return df_existente
+
     registros = []
     sem_dados = []
 
-    for ano in ANOS_ALVO:
+    for ano in anos_pendentes:
         print(f"Iniciando extracao SICONFI DCA-Anexo I-E (Funcao 12) para {ano}...")
         for idx, cod_ibge in enumerate(codigos_ibge, start=1):
             offset = 0
@@ -119,16 +133,16 @@ def extrair_siconfi_dca_educacao(session: requests.Session, codigos_ibge: list[s
             if idx % 30 == 0 or idx == len(codigos_ibge):
                 print(
                     f"  Ano {ano}: {idx}/{len(codigos_ibge)} municipios consultados "
-                    f"({len(registros)} linhas acumuladas)"
+                    f"({len(registros)} linhas novas acumuladas)"
                 )
 
             # A API do SICONFI aplica limite de taxa; pausa curta evita bloqueio HTTP 429.
             time.sleep(0.35)
 
-    df = pd.DataFrame(registros)
-    destino = RAW_DIR / "siconfi_dca_educacao_pe.csv"
+    df_novo = pd.DataFrame(registros)
+    df = pd.concat([df_existente, df_novo], ignore_index=True) if not df_existente.empty else df_novo
     df.to_csv(destino, index=False, encoding="utf-8")
-    print(f"SICONFI DCA Educacao salvo em {destino} ({len(df)} registros)")
+    print(f"SICONFI DCA Educacao salvo em {destino} ({len(df)} registros totais)")
     if sem_dados:
         print(f"Entes sem registros de Funcao 12 no SICONFI ({len(sem_dados)} ocorrencias): {sem_dados}")
     return df

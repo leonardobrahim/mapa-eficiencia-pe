@@ -9,9 +9,11 @@ import { DashboardData, Quadrante, normalizeText } from "./types";
 
 const dashboardData = rawDashboardData as DashboardData;
 const ETAPAS_ORDENADAS = ["Anos Iniciais", "Anos Finais"];
+const ANO_PADRAO =
+  dashboardData.metadata.anos[dashboardData.metadata.anos.length - 1] ?? 2025;
 
 export default function App() {
-  const [selectedAno, setSelectedAno] = useState<number>(2023);
+  const [selectedAno, setSelectedAno] = useState<number>(ANO_PADRAO);
   const [selectedEtapa, setSelectedEtapa] = useState<string>("Anos Iniciais");
   const [selectedRegiao, setSelectedRegiao] = useState<string>("Todas");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -74,7 +76,7 @@ export default function App() {
   }, [selectedEtapa]);
 
   const hasActiveFilters =
-    selectedAno !== 2023 ||
+    selectedAno !== ANO_PADRAO ||
     selectedEtapa !== "Anos Iniciais" ||
     selectedRegiao !== "Todas" ||
     searchQuery.trim() !== "" ||
@@ -82,7 +84,7 @@ export default function App() {
     selectedCodIbge !== null;
 
   function handleResetFilters() {
-    setSelectedAno(2023);
+    setSelectedAno(ANO_PADRAO);
     setSelectedEtapa("Anos Iniciais");
     setSelectedRegiao("Todas");
     setSearchQuery("");
@@ -112,7 +114,7 @@ export default function App() {
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#475569]">
             Cruzamento entre despesas municipais liquidadas na Função 12
-            (Educação) e notas do IDEB na rede municipal entre 2019 e 2023.
+            (Educação) e notas do IDEB na rede municipal entre 2019 e 2025.
             Fontes: INEP, SICONFI / Tesouro Nacional e IBGE / SIDRA.
           </p>
         </div>
@@ -200,8 +202,8 @@ export default function App() {
             <strong>Fontes:</strong> IDEB por município, Rede Municipal (INEP,
             divulgação 2025); Declaração de Contas Anuais (DCA-Anexo I-E, Função
             12 Educação, despesa liquidada, SICONFI / Tesouro Nacional);
-            Estimativas populacionais 2019 e 2021 (IBGE/SIDRA tabela 6579) e
-            Censo Demográfico 2022 (IBGE/SIDRA tabela 4714).
+            Estimativas populacionais 2019, 2021 e 2025 (IBGE/SIDRA tabela 6579)
+            e Censo Demográfico 2022 (IBGE/SIDRA tabela 4714).
           </p>
           <p className="mt-1.5">
             <strong>Ressalvas da base pública:</strong> (1) recorte restrito à
@@ -209,9 +211,10 @@ export default function App() {
             como o IBGE não publicou estimativa populacional municipal em 2023,
             adotou-se o Censo 2022 como denominador do gasto per capita nesse
             ciclo; (3) Fernando de Noronha não integra o cruzamento por ser
-            distrito estadual sem DCA municipal, e Ingazeira não declarou a
-            Função 12 no SICONFI em 2021; (4) o primeiro ciclo de metas oficiais
-            do IDEB encerrou-se em 2021, não havendo projeção oficial para 2023.
+            distrito estadual sem DCA municipal, e eventuais ausências de
+            declaração no SICONFI são mantidas sem imputação; (4) o primeiro
+            ciclo de metas oficiais do IDEB encerrou-se em 2021, não havendo
+            projeção oficial para 2023 e 2025.
           </p>
         </div>
       </footer>

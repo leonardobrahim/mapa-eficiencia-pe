@@ -1,6 +1,6 @@
 USE mapa_eficiencia_pe;
 
--- 1. Ranking de eficiencia (2023): maiores notas do IDEB com gasto per capita abaixo da mediana estadual
+-- 1. Ranking de eficiencia (2025): maiores notas do IDEB com gasto per capita abaixo da mediana estadual
 WITH eficientes AS (
     SELECT
         etapa_ensino,
@@ -17,7 +17,7 @@ WITH eficientes AS (
             ORDER BY nota_ideb DESC, gasto_per_capita ASC
         ) AS pos_eficiencia
     FROM vw_eficiencia_educacao
-    WHERE ano = 2023
+    WHERE ano = 2025
       AND gasto_per_capita < mediana_estadual_gasto
       AND nota_ideb >= media_estadual_ideb
 )
@@ -36,7 +36,7 @@ WHERE pos_eficiencia <= 10
 ORDER BY etapa_ensino, pos_eficiencia;
 
 
--- 2. Alerta de ineficiencia (2023): municipios no quartil superior de gasto com nota abaixo da media estadual
+-- 2. Alerta de ineficiencia (2025): municipios no quartil superior de gasto com nota abaixo da media estadual
 WITH quartis AS (
     SELECT
         etapa_ensino,
@@ -56,7 +56,7 @@ WITH quartis AS (
             ORDER BY nota_ideb ASC
         ) * 100, 1) AS percentil_nota_pct
     FROM vw_eficiencia_educacao
-    WHERE ano = 2023
+    WHERE ano = 2025
 ),
 alertas AS (
     SELECT
@@ -84,27 +84,27 @@ WHERE pos_alerta <= 10
 ORDER BY etapa_ensino, pos_alerta;
 
 
--- 3. Evolucao 2019 a 2023: maiores avancos e maiores recuos no IDEB frente a variacao do gasto per capita
+-- 3. Evolucao 2019 a 2025: maiores avancos e maiores recuos no IDEB frente a variacao do gasto per capita
 WITH ranqueado AS (
     SELECT
         etapa_ensino,
         nome_municipio,
         regiao,
-        gasto_per_capita_2019,
-        gasto_per_capita_2023,
+        gasto_per_capita_inicial,
+        gasto_per_capita_final,
         variacao_gasto_pct,
-        nota_ideb_2019,
-        nota_ideb_2023,
-        variacao_nota_2019_2023,
+        nota_ideb_inicial,
+        nota_ideb_final,
+        variacao_nota,
         RANK() OVER (
             PARTITION BY etapa_ensino
-            ORDER BY variacao_nota_2019_2023 DESC, variacao_gasto_pct ASC
+            ORDER BY variacao_nota DESC, variacao_gasto_pct ASC
         ) AS rk_maior_avanco,
         RANK() OVER (
             PARTITION BY etapa_ensino
-            ORDER BY variacao_nota_2019_2023 ASC, variacao_gasto_pct DESC
+            ORDER BY variacao_nota ASC, variacao_gasto_pct DESC
         ) AS rk_maior_recuo
-    FROM vw_evolucao_2019_2023
+    FROM vw_evolucao_2019_2025
 )
 SELECT
     etapa_ensino,
@@ -114,18 +114,18 @@ SELECT
     END AS destaque,
     nome_municipio,
     regiao,
-    nota_ideb_2019,
-    nota_ideb_2023,
-    variacao_nota_2019_2023,
-    gasto_per_capita_2019,
-    gasto_per_capita_2023,
+    nota_ideb_inicial,
+    nota_ideb_final,
+    variacao_nota,
+    gasto_per_capita_inicial,
+    gasto_per_capita_final,
     variacao_gasto_pct
 FROM ranqueado
 WHERE rk_maior_avanco <= 5 OR rk_maior_recuo <= 5
-ORDER BY etapa_ensino, variacao_nota_2019_2023 DESC;
+ORDER BY etapa_ensino, variacao_nota DESC;
 
 
--- 4. Comparativo entre as 5 mesorregioes de PE com desvio frente a media estadual
+-- 4. Comparativo entre as 5 mesorregioes de PE com desvio frente a media estadual (2019-2025)
 WITH regional AS (
     SELECT
         ano,
@@ -157,7 +157,7 @@ FROM regional
 ORDER BY ano, etapa_ensino, nota_ideb_media DESC;
 
 
--- 5. Desempenho por faixa populacional em 2023
+-- 5. Desempenho por faixa populacional em 2025
 WITH faixas AS (
     SELECT
         etapa_ensino,
@@ -172,7 +172,7 @@ WITH faixas AS (
         nota_ideb,
         quadrante
     FROM vw_eficiencia_educacao
-    WHERE ano = 2023
+    WHERE ano = 2025
 )
 SELECT
     etapa_ensino,

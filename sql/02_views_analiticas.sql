@@ -142,27 +142,29 @@ FROM vw_eficiencia_educacao
 GROUP BY ano, etapa_ensino, regiao;
 
 
-CREATE OR REPLACE VIEW vw_evolucao_2019_2023 AS
+CREATE OR REPLACE VIEW vw_evolucao_2019_2025 AS
 SELECT
     v19.cod_ibge,
     v19.nome_municipio,
     v19.regiao,
     v19.populacao,
     v19.etapa_ensino,
-    v19.gasto_per_capita AS gasto_per_capita_2019,
-    v23.gasto_per_capita AS gasto_per_capita_2023,
+    v19.ano AS ano_inicial,
+    v25.ano AS ano_final,
+    v19.gasto_per_capita AS gasto_per_capita_inicial,
+    v25.gasto_per_capita AS gasto_per_capita_final,
     ROUND(
-        100.0 * (v23.gasto_per_capita - v19.gasto_per_capita) / NULLIF(v19.gasto_per_capita, 0),
+        100.0 * (v25.gasto_per_capita - v19.gasto_per_capita) / NULLIF(v19.gasto_per_capita, 0),
         1
     ) AS variacao_gasto_pct,
-    v19.nota_ideb AS nota_ideb_2019,
-    v23.nota_ideb AS nota_ideb_2023,
-    ROUND(v23.nota_ideb - v19.nota_ideb, 2) AS variacao_nota_2019_2023,
-    v19.quadrante AS quadrante_2019,
-    v23.quadrante AS quadrante_2023
+    v19.nota_ideb AS nota_ideb_inicial,
+    v25.nota_ideb AS nota_ideb_final,
+    ROUND(v25.nota_ideb - v19.nota_ideb, 2) AS variacao_nota,
+    v19.quadrante AS quadrante_inicial,
+    v25.quadrante AS quadrante_final
 FROM vw_eficiencia_educacao v19
-INNER JOIN vw_eficiencia_educacao v23
-    ON v23.cod_ibge = v19.cod_ibge
-    AND v23.etapa_ensino = v19.etapa_ensino
+INNER JOIN vw_eficiencia_educacao v25
+    ON v25.cod_ibge = v19.cod_ibge
+    AND v25.etapa_ensino = v19.etapa_ensino
 WHERE v19.ano = 2019
-  AND v23.ano = 2023;
+  AND v25.ano = 2025;

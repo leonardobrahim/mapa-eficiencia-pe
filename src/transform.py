@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR = BASE_DIR / "data" / "raw"
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
 
-ANOS_ALVO = [2019, 2021, 2023]
+ANOS_ALVO = [2019, 2021, 2023, 2025]
 VALORES_AUSENTES = {"", "-", "--", "ND", "N/D", "nan", "None"}
 
 # O IBGE nao publicou estimativa populacional municipal em 2023;
@@ -16,6 +16,7 @@ MAPA_ANO_POPULACAO = {
     2019: 2019,
     2021: 2021,
     2023: 2022,
+    2025: 2025,
 }
 
 

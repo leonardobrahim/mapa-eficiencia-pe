@@ -86,14 +86,17 @@ export function RegionalComparison({
       : evolucaoData.filter((e) => e.regiao === selectedRegiao);
 
   const maioresAvancos = [...filteredEvolucao]
-    .filter((e) => e.variacao_nota_2019_2023 > 0)
-    .sort((a, b) => b.variacao_nota_2019_2023 - a.variacao_nota_2019_2023)
+    .filter((e) => e.variacao_nota > 0)
+    .sort((a, b) => b.variacao_nota - a.variacao_nota)
     .slice(0, 5);
 
   const maioresRecuos = [...filteredEvolucao]
-    .filter((e) => e.variacao_nota_2019_2023 < 0 && e.variacao_gasto_pct > 0)
-    .sort((a, b) => a.variacao_nota_2019_2023 - b.variacao_nota_2019_2023)
+    .filter((e) => e.variacao_nota < 0 && e.variacao_gasto_pct > 0)
+    .sort((a, b) => a.variacao_nota - b.variacao_nota)
     .slice(0, 5);
+
+  const anoInicial = evolucaoData[0]?.ano_inicial ?? 2019;
+  const anoFinal = evolucaoData[0]?.ano_final ?? 2025;
 
   const maxGastoBar = orderedRegions.reduce(
     (max, r) => (r.gasto_per_capita_medio > max ? r.gasto_per_capita_medio : max),
@@ -245,7 +248,7 @@ export function RegionalComparison({
       <div className="flex flex-col rounded border border-[#E2E8F0] bg-[#FFFFFF] p-5 lg:col-span-5">
         <div className="border-b border-[#E2E8F0] pb-3">
           <h2 className="text-base font-bold text-[#0F172A]">
-            Evolução 2019 a 2023 ({selectedEtapa})
+            Evolução {anoInicial} a {anoFinal} ({selectedEtapa})
           </h2>
           <p className="mt-0.5 text-xs text-[#475569]">
             {selectedRegiao === "Todas"
@@ -281,7 +284,7 @@ export function RegionalComparison({
 
         <p className="mt-2.5 text-[11px] text-[#64748B]">
           {evolutionTab === "avancos"
-            ? "Municípios com maior ganho de nota no IDEB entre 2019 e 2023."
+            ? `Municípios com maior ganho de nota no IDEB entre ${anoInicial} e ${anoFinal}.`
             : "Municípios com queda no IDEB apesar do aumento no gasto por habitante."}
         </p>
 
@@ -316,11 +319,11 @@ export function RegionalComparison({
                         isAdvance ? "text-[#2E7D5B]" : "text-[#B84A39]"
                       }`}
                     >
-                      {formatSignedDelta(item.variacao_nota_2019_2023)} pts
+                      {formatSignedDelta(item.variacao_nota)} pts
                     </p>
                     <p className="text-[11px] text-[#475569]">
-                      {formatIdeb(item.nota_ideb_2019)} para{" "}
-                      {formatIdeb(item.nota_ideb_2023)}
+                      {formatIdeb(item.nota_ideb_inicial)} para{" "}
+                      {formatIdeb(item.nota_ideb_final)}
                     </p>
                   </div>
                 </li>
