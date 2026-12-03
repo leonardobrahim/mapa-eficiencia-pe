@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import rawDashboardData from "./data/dashboard_data.json";
 import { EfficiencyScatter } from "./components/EfficiencyScatter";
 import { ExecutiveHighlights } from "./components/ExecutiveHighlights";
@@ -10,7 +10,9 @@ import { PernambucoMap } from "./components/PernambucoMap";
 import { RegionalComparison } from "./components/RegionalComparison";
 import {
   DashboardData,
+  POPULATION_BANDS,
   PopulationBand,
+  QUADRANT_ORDER,
   Quadrante,
   matchesPopulationBand,
   normalizeText,
@@ -21,17 +23,96 @@ const ETAPAS_ORDENADAS = ["Anos Iniciais", "Anos Finais"];
 const ANO_PADRAO =
   dashboardData.metadata.anos[dashboardData.metadata.anos.length - 1] ?? 2025;
 
+function readInitialFiltersFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+
+  const rawAno = Number(params.get("ano"));
+  const ano = dashboardData.metadata.anos.includes(rawAno) ? rawAno : ANO_PADRAO;
+
+  const rawEtapa = params.get("etapa");
+  const etapa =
+    rawEtapa === "af" || rawEtapa === "Anos Finais"
+      ? "Anos Finais"
+      : "Anos Iniciais";
+
+  const rawRegiao = params.get("regiao");
+  const regiao =
+    rawRegiao && dashboardData.metadata.regioes.includes(rawRegiao)
+      ? rawRegiao
+      : "Todas";
+
+  const rawPorte = params.get("porte") as PopulationBand | null;
+  const validPortes = new Set(POPULATION_BANDS.map((b) => b.id));
+  const porte: PopulationBand =
+    rawPorte && validPortes.has(rawPorte) ? rawPorte : "Todos";
+
+  const rawQuadrante = params.get("quadrante") as Quadrante | null;
+  const quadrante: Quadrante | "Todos" =
+    rawQuadrante && QUADRANT_ORDER.includes(rawQuadrante)
+      ? rawQuadrante
+      : "Todos";
+
+  const busca = params.get("busca") ?? "";
+
+  const rawMun = params.get("mun");
+  const munExists =
+    rawMun && dashboardData.municipios.some((m) => m.cod_ibge === rawMun);
+  const mun = munExists ? rawMun : null;
+
+  return { ano, etapa, regiao, porte, quadrante, busca, mun };
+}
+
 export default function App() {
-  const [selectedAno, setSelectedAno] = useState<number>(ANO_PADRAO);
-  const [selectedEtapa, setSelectedEtapa] = useState<string>("Anos Iniciais");
-  const [selectedRegiao, setSelectedRegiao] = useState<string>("Todas");
-  const [selectedPorte, setSelectedPorte] = useState<PopulationBand>("Todos");
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [selectedQuadrante, setSelectedQuadrante] = useState<Quadrante | "Todos">(
-    "Todos"
+  const initialState = useMemo(() => readInitialFiltersFromUrl(), []);
+
+  const [selectedAno, setSelectedAno] = useState<number>(initialState.ano);
+  const [selectedEtapa, setSelectedEtapa] = useState<string>(initialState.etapa);
+  const [selectedRegiao, setSelectedRegiao] = useState<string>(initialState.regiao);
+  const [selectedPorte, setSelectedPorte] = useState<PopulationBand>(
+    initialState.porte
   );
-  const [selectedCodIbge, setSelectedCodIbge] = useState<string | null>(null);
-  const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>(initialState.busca);
+  const [selectedQuadrante, setSelectedQuadrante] = useState<Quadrante | "Todos">(
+    initialState.quadrante
+  );
+  const [selectedCodIbge, setSelectedCodIbge] = useState<string | null>(
+    initialState.mun
+  );
+  const [isProfileOpen, setIsProfileOpen] = useState<boolean>(
+    initialState.mun !== null
+  );
+  const [linkCopied, setLinkCopied] = useState<boolean>(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (selectedAno !== ANO_PADRAO) params.set("ano", String(selectedAno));
+    if (selectedEtapa === "Anos Finais") params.set("etapa", "af");
+    if (selectedRegiao !== "Todas") params.set("regiao", selectedRegiao);
+    if (selectedPorte !== "Todos") params.set("porte", selectedPorte);
+    if (selectedQuadrante !== "Todos") params.set("quadrante", selectedQuadrante);
+    if (searchQuery.trim() !== "") params.set("busca", searchQuery.trim());
+    if (selectedCodIbge) params.set("mun", selectedCodIbge);
+
+    const qs = params.toString();
+    const nextUrl = qs
+      ? `${window.location.pathname}?${qs}`
+      : window.location.pathname;
+    window.history.replaceState(null, "", nextUrl);
+  }, [
+    selectedAno,
+    selectedEtapa,
+    selectedRegiao,
+    selectedPorte,
+    selectedQuadrante,
+    searchQuery,
+    selectedCodIbge,
+  ]);
+
+  function handleCopyLink() {
+    navigator.clipboard?.writeText(window.location.href).catch(() => {});
+    setLinkCopied(true);
+    window.setTimeout(() => setLinkCopied(false), 2000);
+  }
 
   const yearEtapaRecords = useMemo(() => {
     return dashboardData.municipios.filter(
@@ -115,13 +196,16 @@ export default function App() {
       .sort((a, b) => a.ano - b.ano);
   }, [selectedCodIbge, highlightedIds, selectedEtapa]);
 
+  const activeFilterCount =
+    (selectedAno !== ANO_PADRAO ? 1 : 0) +
+    (selectedRegiao !== "Todas" ? 1 : 0) +
+    (selectedPorte !== "Todos" ? 1 : 0) +
+    (selectedQuadrante !== "Todos" ? 1 : 0) +
+    (searchQuery.trim() !== "" ? 1 : 0);
+
   const hasActiveFilters =
-    selectedAno !== ANO_PADRAO ||
+    activeFilterCount > 0 ||
     selectedEtapa !== "Anos Iniciais" ||
-    selectedRegiao !== "Todas" ||
-    selectedPorte !== "Todos" ||
-    searchQuery.trim() !== "" ||
-    selectedQuadrante !== "Todos" ||
     selectedCodIbge !== null;
 
   function handleResetFilters() {
@@ -259,7 +343,10 @@ export default function App() {
           setSelectedCodIbge(null);
         }}
         onResetFilters={handleResetFilters}
+        onCopyLink={handleCopyLink}
+        linkCopied={linkCopied}
         hasActiveFilters={hasActiveFilters}
+        activeFilterCount={activeFilterCount}
       />
 
       <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
@@ -352,6 +439,8 @@ export default function App() {
         benchmarks={dashboardData.benchmarks}
         selectedAno={selectedAno}
         selectedEtapa={selectedEtapa}
+        onCopyLink={handleCopyLink}
+        linkCopied={linkCopied}
         onClose={() => setIsProfileOpen(false)}
       />
 
